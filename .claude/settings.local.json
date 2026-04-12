@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:code.market)",
+      "WebFetch(domain:www.wplocker.com)"
+    ]
+  }
+}
