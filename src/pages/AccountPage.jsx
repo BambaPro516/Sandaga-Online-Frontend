@@ -1,15 +1,153 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, Lock, User, Phone, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react'
+import {
+  Mail,
+  Lock,
+  User,
+  Phone,
+  Eye,
+  EyeOff,
+  LogIn,
+  UserPlus,
+  LogOut,
+  Heart,
+  Trash2,
+  AlertCircle,
+} from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import { useLang } from '../context/LanguageContext'
+import { useAuth } from '../context/AuthContext'
+import { useWishlist } from '../context/WishlistContext'
 
 export default function AccountPage() {
+  const { user, isAuthenticated } = useAuth()
+  return isAuthenticated && user ? <ProfileView /> : <AuthForms />
+}
+
+function ProfileView() {
   const { t } = useLang()
+  const { user, logout } = useAuth()
+  const { items: wishlist, removeItem, loading: wlLoading } = useWishlist()
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  const handleLogout = async () => {
+    setLoggingOut(true)
+    try {
+      await logout()
+    } finally {
+      setLoggingOut(false)
+    }
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8 md:py-12">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">
+              {t('helloUser')} {user.firstName} 👋
+            </h1>
+            <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm md:text-base">
+              {t('profileSubtitle')}
+            </p>
+          </div>
+          <Button variant="outline" onClick={handleLogout} disabled={loggingOut}>
+            <LogOut size={18} />
+            {loggingOut ? t('loggingOut') : t('logout')}
+          </Button>
+        </div>
+
+        <section className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6 md:p-8 mb-8">
+          <h2 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
+            {t('personalInfo')}
+          </h2>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <InfoRow label={t('firstName')} value={user.firstName} />
+            <InfoRow label={t('lastName')} value={user.lastName} />
+            <InfoRow label={t('email')} value={user.email} />
+            <InfoRow label={t('phone')} value={user.phone || '—'} />
+          </dl>
+        </section>
+
+        <section className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6 md:p-8">
+          <div className="flex items-center gap-2 mb-4">
+            <Heart size={18} className="text-primary" />
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              {t('myWishlist')}{' '}
+              <span className="text-gray-400 font-normal">({wishlist.length})</span>
+            </h2>
+          </div>
+
+          {wlLoading ? (
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('loading')}…</p>
+          ) : wishlist.length === 0 ? (
+            <p className="text-sm text-gray-500 dark:text-gray-400">{t('wishlistEmpty')}</p>
+          ) : (
+            <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+              {wishlist.map((item) => {
+                const p = item.product
+                if (!p) return null
+                return (
+                  <li key={item.id} className="flex items-center gap-4 py-3">
+                    <Link to={`/product/${p.slug}`} className="shrink-0">
+                      <img
+                        src={p.image}
+                        alt={p.name}
+                        className="w-16 h-16 rounded-lg object-cover bg-gray-100 dark:bg-gray-700"
+                        loading="lazy"
+                      />
+                    </Link>
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        to={`/product/${p.slug}`}
+                        className="block font-medium text-sm text-gray-900 dark:text-white hover:text-primary line-clamp-1"
+                      >
+                        {p.name}
+                      </Link>
+                      <span className="text-primary font-semibold text-sm">
+                        {p.price} FCFA
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.productId)}
+                      className="p-2 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-400 hover:text-red-500 transition-colors"
+                      aria-label={t('remove')}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function InfoRow({ label, value }) {
+  return (
+    <div>
+      <dt className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        {label}
+      </dt>
+      <dd className="text-gray-900 dark:text-white font-medium mt-0.5 break-words">
+        {value}
+      </dd>
+    </div>
+  )
+}
+
+function AuthForms() {
+  const { t } = useLang()
+  const { login, register, loading } = useAuth()
   const [mode, setMode] = useState('login')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
+  const [errorMsg, setErrorMsg] = useState(null)
 
   const [loginData, setLoginData] = useState({
     email: '',
@@ -37,21 +175,46 @@ export default function AccountPage() {
     setRegisterData((p) => ({ ...p, [name]: type === 'checkbox' ? checked : value }))
   }
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault()
+    setErrorMsg(null)
+    try {
+      await login(loginData.email, loginData.password)
+    } catch (err) {
+      setErrorMsg(err.message || t('genericError'))
+    }
   }
 
-  const handleRegisterSubmit = (e) => {
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault()
-    if (registerData.password !== registerData.confirmPassword) return
+    setErrorMsg(null)
+    if (registerData.password !== registerData.confirmPassword) {
+      setErrorMsg(t('passwordsMismatch'))
+      return
+    }
+    try {
+      await register({
+        firstName: registerData.firstName,
+        lastName: registerData.lastName,
+        email: registerData.email,
+        phone: registerData.phone,
+        password: registerData.password,
+      })
+    } catch (err) {
+      setErrorMsg(err.message || t('genericError'))
+    }
   }
 
   const isLogin = mode === 'login'
 
+  const switchMode = (next) => {
+    setMode(next)
+    setErrorMsg(null)
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
       <div className="max-w-md md:max-w-xl mx-auto">
-        {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex w-16 h-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
             {isLogin ? <LogIn size={28} /> : <UserPlus size={28} />}
@@ -64,13 +227,11 @@ export default function AccountPage() {
           </p>
         </div>
 
-        {/* Card */}
         <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6 md:p-8">
-          {/* Toggle */}
           <div className="relative flex bg-gray-100 dark:bg-gray-900 rounded-full p-1 mb-6">
             <button
               type="button"
-              onClick={() => setMode('login')}
+              onClick={() => switchMode('login')}
               className={`flex-1 py-2.5 text-sm font-semibold rounded-full transition-all duration-300 ${
                 isLogin
                   ? 'bg-primary text-white shadow-md'
@@ -81,7 +242,7 @@ export default function AccountPage() {
             </button>
             <button
               type="button"
-              onClick={() => setMode('register')}
+              onClick={() => switchMode('register')}
               className={`flex-1 py-2.5 text-sm font-semibold rounded-full transition-all duration-300 ${
                 !isLogin
                   ? 'bg-primary text-white shadow-md'
@@ -91,6 +252,13 @@ export default function AccountPage() {
               {t('register')}
             </button>
           </div>
+
+          {errorMsg && (
+            <div className="flex items-start gap-2 mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300">
+              <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
 
           {isLogin ? (
             <form className="space-y-4" onSubmit={handleLoginSubmit}>
@@ -138,16 +306,16 @@ export default function AccountPage() {
                 </button>
               </div>
 
-              <Button size="lg" className="w-full">
+              <Button size="lg" className="w-full" disabled={loading}>
                 <LogIn size={18} />
-                {t('signIn')}
+                {loading ? t('signingIn') : t('signIn')}
               </Button>
 
               <p className="text-center text-sm text-gray-500 dark:text-gray-400">
                 {t('noAccount')}{' '}
                 <button
                   type="button"
-                  onClick={() => setMode('register')}
+                  onClick={() => switchMode('register')}
                   className="font-semibold text-primary hover:text-primary-dark transition-colors"
                 >
                   {t('signUp')}
@@ -199,6 +367,7 @@ export default function AccountPage() {
                   value={registerData.phone}
                   onChange={handleRegisterChange}
                   className="pl-11"
+                  required
                 />
               </FieldWithIcon>
 
@@ -211,7 +380,7 @@ export default function AccountPage() {
                   onChange={handleRegisterChange}
                   className="pl-11 pr-11"
                   required
-                  minLength={8}
+                  minLength={6}
                 />
                 <PasswordToggle show={showPassword} onToggle={() => setShowPassword((s) => !s)} />
               </FieldWithIcon>
@@ -225,7 +394,7 @@ export default function AccountPage() {
                   onChange={handleRegisterChange}
                   className="pl-11 pr-11"
                   required
-                  minLength={8}
+                  minLength={6}
                 />
                 <PasswordToggle show={showConfirm} onToggle={() => setShowConfirm((s) => !s)} />
               </FieldWithIcon>
@@ -251,16 +420,16 @@ export default function AccountPage() {
                 </span>
               </label>
 
-              <Button size="lg" className="w-full">
+              <Button size="lg" className="w-full" disabled={loading}>
                 <UserPlus size={18} />
-                {t('createMyAccount')}
+                {loading ? t('creatingAccount') : t('createMyAccount')}
               </Button>
 
               <p className="text-center text-sm text-gray-500 dark:text-gray-400">
                 {t('alreadyHaveAccount')}{' '}
                 <button
                   type="button"
-                  onClick={() => setMode('login')}
+                  onClick={() => switchMode('login')}
                   className="font-semibold text-primary hover:text-primary-dark transition-colors"
                 >
                   {t('signIn')}
