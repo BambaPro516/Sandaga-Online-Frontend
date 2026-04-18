@@ -1,16 +1,38 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ShoppingCart, Heart, Eye } from 'lucide-react'
 import Badge from '../ui/Badge'
 import Rating from '../ui/Rating'
 import { useCart } from '../../context/CartContext'
 import { useLang } from '../../context/LanguageContext'
+import { useAuth } from '../../context/AuthContext'
+import { useWishlist } from '../../context/WishlistContext'
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart()
   const { t } = useLang()
+  const { isAuthenticated } = useAuth()
+  const { isInWishlist, toggle } = useWishlist()
+  const navigate = useNavigate()
+
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : null
+
+  const inWishlist = isInWishlist(product.id)
+
+  const handleWishlist = async (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!isAuthenticated) {
+      navigate('/account')
+      return
+    }
+    try {
+      await toggle(product)
+    } catch {
+      // Silently ignore — optimistic state already reverted by WishlistContext.
+    }
+  }
 
   return (
     <div className="group bg-white dark:bg-gray-800 rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 dark:border-gray-700">
@@ -36,10 +58,16 @@ export default function ProductCard({ product }) {
             <ShoppingCart size={16} />
           </button>
           <button
-            className="w-9 h-9 flex items-center justify-center bg-white dark:bg-gray-800 rounded-full shadow-md hover:bg-accent hover:text-white transition-colors"
-            title={t('addToWishlist')}
+            onClick={handleWishlist}
+            className={`w-9 h-9 flex items-center justify-center rounded-full shadow-md transition-colors ${
+              inWishlist
+                ? 'bg-accent text-white'
+                : 'bg-white dark:bg-gray-800 hover:bg-accent hover:text-white'
+            }`}
+            title={inWishlist ? t('removeFromWishlist') : t('addToWishlist')}
+            aria-pressed={inWishlist}
           >
-            <Heart size={16} />
+            <Heart size={16} fill={inWishlist ? 'currentColor' : 'none'} />
           </button>
           <Link
             to={`/product/${product.slug}`}

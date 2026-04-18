@@ -4,12 +4,16 @@ import { Search, ShoppingCart, User, Heart, Sun, Moon, Menu, X, ChevronDown, Lan
 import { useTheme } from '../../context/ThemeContext'
 import { useCart } from '../../context/CartContext'
 import { useLang } from '../../context/LanguageContext'
+import { useAuth } from '../../context/AuthContext'
+import { useWishlist } from '../../context/WishlistContext'
 import MobileMenu from './MobileMenu'
 
 export default function Header() {
   const { isDark, toggleTheme } = useTheme()
   const { totalItems } = useCart()
   const { lang, toggleLang, t } = useLang()
+  const { isAuthenticated, user } = useAuth()
+  const { count: wishlistCount } = useWishlist()
   const [searchQuery, setSearchQuery] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -103,16 +107,28 @@ export default function Header() {
                 {isDark ? <Sun size={20} /> : <Moon size={20} />}
               </button>
               <Link
-                to="/wishlist"
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors hidden sm:block"
+                to="/account"
+                className="relative p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors hidden sm:block"
+                title={t('wishlist')}
               >
                 <Heart size={20} />
+                {isAuthenticated && wishlistCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 bg-primary text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full">
+                    {wishlistCount}
+                  </span>
+                )}
               </Link>
               <Link
                 to="/account"
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors hidden sm:block"
+                className="flex items-center gap-1.5 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors hidden sm:flex"
+                title={isAuthenticated ? user?.firstName : t('signIn')}
               >
                 <User size={20} />
+                {isAuthenticated && user?.firstName && (
+                  <span className="text-sm font-medium max-w-[100px] truncate hidden md:inline">
+                    {user.firstName}
+                  </span>
+                )}
               </Link>
               <Link
                 to="/cart"
