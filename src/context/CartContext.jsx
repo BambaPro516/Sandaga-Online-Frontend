@@ -203,10 +203,21 @@ export function CartProvider({ children }) {
       removeFromCart,
       updateQuantity,
       clearCart,
+      reload: reloadFromBackend,
       totalItems,
       totalPrice,
     }),
-    [items, loading, addToCart, removeFromCart, updateQuantity, clearCart, totalItems, totalPrice],
+    [
+      items,
+      loading,
+      addToCart,
+      removeFromCart,
+      updateQuantity,
+      clearCart,
+      reloadFromBackend,
+      totalItems,
+      totalPrice,
+    ],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

@@ -1,12 +1,23 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Trash2, Minus, Plus, ShoppingBag, ArrowLeft } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { useLang } from '../context/LanguageContext'
+import { useAuth } from '../context/AuthContext'
 import Button from '../components/ui/Button'
 
 export default function CartPage() {
   const { items, removeFromCart, updateQuantity, totalPrice, clearCart } = useCart()
   const { t } = useLang()
+  const { isAuthenticated } = useAuth()
+  const navigate = useNavigate()
+
+  const handleCheckout = () => {
+    if (!isAuthenticated) {
+      navigate('/account', { state: { from: '/checkout' } })
+      return
+    }
+    navigate('/checkout')
+  }
 
   if (items.length === 0) {
     return (
@@ -114,9 +125,14 @@ export default function CartPage() {
                 <span className="font-bold text-primary">{(totalPrice * 1.1).toFixed(2)} FCFA</span>
               </div>
             </div>
-            <Button size="lg" className="w-full mt-6">
+            <Button size="lg" className="w-full mt-6" onClick={handleCheckout}>
               {t('proceedToCheckout')}
             </Button>
+            {!isAuthenticated && (
+              <p className="text-xs text-center text-gray-500 dark:text-gray-400 mt-2">
+                {t('loginRequiredCheckout')}
+              </p>
+            )}
           </div>
         </div>
       </div>

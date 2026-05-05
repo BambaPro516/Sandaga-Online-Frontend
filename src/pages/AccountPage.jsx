@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Mail,
@@ -13,6 +13,11 @@ import {
   Heart,
   Trash2,
   AlertCircle,
+  PartyPopper,
+  Sparkles,
+  X,
+  Package,
+  ChevronRight,
 } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
@@ -22,14 +27,29 @@ import { useWishlist } from '../context/WishlistContext'
 
 export default function AccountPage() {
   const { user, isAuthenticated } = useAuth()
-  return isAuthenticated && user ? <ProfileView /> : <AuthForms />
+  const [justRegistered, setJustRegistered] = useState(false)
+
+  return isAuthenticated && user ? (
+    <ProfileView
+      justRegistered={justRegistered}
+      onDismissWelcome={() => setJustRegistered(false)}
+    />
+  ) : (
+    <AuthForms onRegisterSuccess={() => setJustRegistered(true)} />
+  )
 }
 
-function ProfileView() {
+function ProfileView({ justRegistered, onDismissWelcome }) {
   const { t } = useLang()
   const { user, logout } = useAuth()
   const { items: wishlist, removeItem, loading: wlLoading } = useWishlist()
   const [loggingOut, setLoggingOut] = useState(false)
+
+  useEffect(() => {
+    if (!justRegistered) return
+    const timer = setTimeout(onDismissWelcome, 8000)
+    return () => clearTimeout(timer)
+  }, [justRegistered, onDismissWelcome])
 
   const handleLogout = async () => {
     setLoggingOut(true)
@@ -43,10 +63,55 @@ function ProfileView() {
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
       <div className="max-w-4xl mx-auto">
+        {justRegistered && (
+          <div
+            role="status"
+            className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-5 md:p-6 mb-6 shadow-sm animate-fade-in-down"
+          >
+            <Sparkles
+              size={80}
+              className="absolute -top-4 -right-4 text-primary/10 rotate-12 pointer-events-none"
+              aria-hidden
+            />
+            <Sparkles
+              size={40}
+              className="absolute bottom-2 right-16 text-primary/20 -rotate-12 pointer-events-none animate-pulse"
+              aria-hidden
+            />
+            <button
+              type="button"
+              onClick={onDismissWelcome}
+              aria-label={t('dismiss')}
+              className="absolute top-3 right-3 p-1.5 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-white/60 dark:hover:bg-gray-900/40 transition-colors"
+            >
+              <X size={16} />
+            </button>
+            <div className="flex items-start gap-4 relative">
+              <div className="shrink-0 w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-md animate-bounce">
+                <PartyPopper size={24} />
+              </div>
+              <div className="flex-1 min-w-0 pr-6">
+                <h2 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white">
+                  {t('registerSuccessTitle')} {user.firstName}
+                </h2>
+                <p className="text-sm md:text-base text-gray-600 dark:text-gray-300 mt-1">
+                  {t('registerSuccessMessage')}
+                </p>
+                <Link
+                  to="/shop"
+                  className="inline-flex items-center gap-1.5 mt-3 text-sm font-semibold text-primary hover:text-primary-dark transition-colors"
+                >
+                  {t('startShopping')} →
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">
-              {t('helloUser')} {user.firstName} 👋
+              {t('helloUser')} {user.firstName}
             </h1>
             <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm md:text-base">
               {t('profileSubtitle')}
@@ -69,6 +134,24 @@ function ProfileView() {
             <InfoRow label={t('phone')} value={user.phone || '—'} />
           </dl>
         </section>
+
+        <Link
+          to="/my-orders"
+          className="flex items-center gap-3 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-5 md:p-6 mb-8 hover:border-primary/40 transition-colors"
+        >
+          <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Package size={20} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold text-gray-900 dark:text-white">
+              {t('myOrders')}
+            </div>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t('myOrdersSubtitle')}
+            </p>
+          </div>
+          <ChevronRight size={20} className="text-gray-400 shrink-0" />
+        </Link>
 
         <section className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6 md:p-8">
           <div className="flex items-center gap-2 mb-4">
@@ -141,7 +224,7 @@ function InfoRow({ label, value }) {
   )
 }
 
-function AuthForms() {
+function AuthForms({ onRegisterSuccess }) {
   const { t } = useLang()
   const { login, register, loading } = useAuth()
   const [mode, setMode] = useState('login')
@@ -200,6 +283,7 @@ function AuthForms() {
         phone: registerData.phone,
         password: registerData.password,
       })
+      onRegisterSuccess?.()
     } catch (err) {
       setErrorMsg(err.message || t('genericError'))
     }
