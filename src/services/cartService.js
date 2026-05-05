@@ -5,6 +5,10 @@ export const cartService = {
     return authFetch('/cart')
   },
 
+  getSummary() {
+    return authFetch('/cart/summary')
+  },
+
   addItem(productId, quantity = 1) {
     return authFetch('/cart/items', {
       method: 'POST',
