@@ -3,9 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   Truck,
   Store,
-  CreditCard,
-  Wallet,
-  Smartphone,
   Banknote,
   AlertCircle,
   Plus,
@@ -15,6 +12,9 @@ import {
 } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
+import bankCardIcon from '../assets/carte bancaire.jpg'
+import orangeMoneyIcon from '../assets/orange money.png'
+import waveIcon from '../assets/wave.png'
 import { useLang } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -600,16 +600,24 @@ function Row({ label, value }) {
   )
 }
 
+const PAYMENT_ICON_SRC = {
+  WAVE: waveIcon,
+  ORANGE_MONEY: orangeMoneyIcon,
+  BANK_CARD: bankCardIcon,
+}
+
 function paymentIcon(m) {
-  switch (m) {
-    case 'WAVE':
-    case 'ORANGE_MONEY':
-      return <Smartphone size={18} />
-    case 'BANK_CARD':
-      return <CreditCard size={18} />
-    case 'CASH':
-      return <Banknote size={18} />
-    default:
-      return <Wallet size={18} />
+  const src = PAYMENT_ICON_SRC[m]
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        className="h-7 w-10 object-contain rounded-sm"
+        loading="lazy"
+      />
+    )
   }
+  if (m === 'CASH') return <Banknote size={20} />
+  return null
 }
