@@ -250,6 +250,14 @@ const translations = {
     orderPlacedTitle: 'Commande confirmée !',
     orderPlacedMessage:
       'Merci ! Vous recevrez un e-mail de confirmation. Nous préparons votre commande dès que possible.',
+    cancelOrder: 'Annuler la commande',
+    cancelOrderConfirmTitle: 'Annuler cette commande ?',
+    cancelOrderConfirmMessage:
+      'Cette action est définitive. Voulez-vous vraiment annuler cette commande ?',
+    cancelOrderConfirm: 'Oui, annuler',
+    cancelOrderAbort: 'Non, garder',
+    cancelOrderError: "Impossible d'annuler cette commande.",
+    cancellingOrder: 'Annulation…',
 
     // Address form
     addressLabelPh: 'Étiquette (ex: Maison, Bureau)',
@@ -528,6 +536,14 @@ const translations = {
     orderPlacedTitle: 'Order confirmed!',
     orderPlacedMessage:
       "Thanks! You'll receive a confirmation email. We'll prepare your order as soon as possible.",
+    cancelOrder: 'Cancel order',
+    cancelOrderConfirmTitle: 'Cancel this order?',
+    cancelOrderConfirmMessage:
+      'This action is final. Are you sure you want to cancel this order?',
+    cancelOrderConfirm: 'Yes, cancel',
+    cancelOrderAbort: 'No, keep it',
+    cancelOrderError: 'Unable to cancel this order.',
+    cancellingOrder: 'Cancelling…',
 
     // Address form
     addressLabelPh: 'Label (e.g., Home, Office)',
