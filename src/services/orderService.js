@@ -15,4 +15,10 @@ export const orderService = {
       body: JSON.stringify(payload),
     })
   },
+
+  cancel(id) {
+    return authFetch(`/my-orders/${id}/cancel`, {
+      method: 'POST',
+    })
+  },
 }
