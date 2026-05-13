@@ -17,6 +17,8 @@ import DashboardPage from './pages/admin/DashboardPage'
 import AdminOrdersPage from './pages/admin/AdminOrdersPage'
 import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage'
 import AdminProductsPage from './pages/admin/AdminProductsPage'
+import AdminProductFormPage from './pages/admin/AdminProductFormPage'
+import AdminProductDetailPage from './pages/admin/AdminProductDetailPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
 import AdminBrandsPage from './pages/admin/AdminBrandsPage'
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage'
@@ -71,6 +73,9 @@ export default function App() {
         <Route path="orders" element={<AdminOrdersPage />} />
         <Route path="orders/:id" element={<AdminOrderDetailPage />} />
         <Route path="products" element={<AdminProductsPage />} />
+        <Route path="products/new" element={<AdminProductFormPage />} />
+        <Route path="products/:id" element={<AdminProductDetailPage />} />
+        <Route path="products/:id/edit" element={<AdminProductFormPage />} />
         <Route path="users" element={<AdminUsersPage />} />
         <Route path="brands" element={<AdminBrandsPage />} />
         <Route path="categories" element={<AdminCategoriesPage />} />

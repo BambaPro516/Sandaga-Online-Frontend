@@ -109,14 +109,14 @@ export default function Header() {
               >
                 <Languages size={18} />
                 <span className="uppercase text-xs font-bold">{lang}</span>
-              </button>
-              <button
+              </button> 
+              {/* <button
                 onClick={toggleTheme}
                 className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
                 aria-label={t('toggleTheme')}
               >
                 {isDark ? <Sun size={20} /> : <Moon size={20} />}
-              </button>
+              </button> */}
               <Link
                 to="/account"
                 className="relative p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors hidden sm:block"
