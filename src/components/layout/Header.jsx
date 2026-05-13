@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, ShoppingCart, User, Heart, Sun, Moon, Menu, X, ChevronDown, Languages } from 'lucide-react'
+import { Search, ShoppingCart, User, Heart, Sun, Moon, Menu, X, ChevronDown, Languages, ShieldCheck } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
 import { useCart } from '../../context/CartContext'
 import { useLang } from '../../context/LanguageContext'
 import { useAuth } from '../../context/AuthContext'
 import { useWishlist } from '../../context/WishlistContext'
+import { isAdminUser } from '../admin/RequireAdmin'
 import MobileMenu from './MobileMenu'
 
 export default function Header() {
@@ -89,6 +90,16 @@ export default function Header() {
 
             {/* Actions */}
             <div className="flex items-center gap-1 sm:gap-2">
+              {isAdminUser(user) && (
+                <Link
+                  to="/admin"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"
+                  title={t('adminPanel')}
+                >
+                  <ShieldCheck size={14} />
+                  {t('adminPanel')}
+                </Link>
+              )}
               {/* Language toggle */}
               <button
                 onClick={toggleLang}

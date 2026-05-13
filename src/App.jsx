@@ -1,6 +1,8 @@
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/layout/Layout'
 import RequireAuth from './components/auth/RequireAuth'
+import RequireAdmin from './components/admin/RequireAdmin'
+import AdminLayout from './components/admin/AdminLayout'
 import HomePage from './pages/HomePage'
 import ShopPage from './pages/ShopPage'
 import ProductDetailPage from './pages/ProductDetailPage'
@@ -11,6 +13,13 @@ import OrderDetailPage from './pages/OrderDetailPage'
 import ContactPage from './pages/ContactPage'
 import AccountPage from './pages/AccountPage'
 import NotFoundPage from './pages/NotFoundPage'
+import DashboardPage from './pages/admin/DashboardPage'
+import AdminOrdersPage from './pages/admin/AdminOrdersPage'
+import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage'
+import AdminProductsPage from './pages/admin/AdminProductsPage'
+import AdminUsersPage from './pages/admin/AdminUsersPage'
+import AdminBrandsPage from './pages/admin/AdminBrandsPage'
+import AdminCategoriesPage from './pages/admin/AdminCategoriesPage'
 
 export default function App() {
   return (
@@ -48,6 +57,23 @@ export default function App() {
           }
         />
         <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      <Route
+        path="/admin"
+        element={
+          <RequireAdmin>
+            <AdminLayout />
+          </RequireAdmin>
+        }
+      >
+        <Route index element={<DashboardPage />} />
+        <Route path="orders" element={<AdminOrdersPage />} />
+        <Route path="orders/:id" element={<AdminOrderDetailPage />} />
+        <Route path="products" element={<AdminProductsPage />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="brands" element={<AdminBrandsPage />} />
+        <Route path="categories" element={<AdminCategoriesPage />} />
       </Route>
     </Routes>
   )
