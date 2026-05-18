@@ -6,14 +6,13 @@ import { useCart } from '../../context/CartContext'
 import { useLang } from '../../context/LanguageContext'
 import { useAuth } from '../../context/AuthContext'
 import { useWishlist } from '../../context/WishlistContext'
-import { isAdminUser } from '../admin/RequireAdmin'
 import MobileMenu from './MobileMenu'
 
 export default function Header() {
   const { isDark, toggleTheme } = useTheme()
   const { totalItems } = useCart()
   const { lang, toggleLang, t } = useLang()
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, user, isAdmin } = useAuth()
   const { count: wishlistCount } = useWishlist()
   const [searchQuery, setSearchQuery] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -90,7 +89,7 @@ export default function Header() {
 
             {/* Actions */}
             <div className="flex items-center gap-1 sm:gap-2">
-              {isAdminUser(user) && (
+              {isAdmin && (
                 <Link
                   to="/admin"
                   className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-primary/10 text-primary hover:bg-primary hover:text-white transition-colors"

@@ -32,4 +32,8 @@ export const authService = {
   getMe() {
     return authFetch('/users/me')
   },
+
+  verifyAdmin() {
+    return authFetch('/auth/admin/verify')
+  },
 }

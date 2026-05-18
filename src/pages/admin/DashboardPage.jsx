@@ -6,6 +6,7 @@ import {
   Users,
   Tag,
   FolderTree,
+  Store,
   Clock,
   CheckCircle2,
   Truck,
@@ -163,6 +164,7 @@ export default function DashboardPage() {
             <ModuleLink to="/admin/users" icon={Users} label={t('adminNavUsers')} />
             <ModuleLink to="/admin/brands" icon={Tag} label={t('adminNavBrands')} />
             <ModuleLink to="/admin/categories" icon={FolderTree} label={t('adminNavCategories')} />
+            <ModuleLink to="/admin/pickup-points" icon={Store} label={t('adminNavPickupPoints')} />
           </ul>
         </div>
       </div>

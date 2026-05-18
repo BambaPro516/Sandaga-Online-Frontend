@@ -20,8 +20,11 @@ import AdminProductsPage from './pages/admin/AdminProductsPage'
 import AdminProductFormPage from './pages/admin/AdminProductFormPage'
 import AdminProductDetailPage from './pages/admin/AdminProductDetailPage'
 import AdminUsersPage from './pages/admin/AdminUsersPage'
+import AdminUserDetailPage from './pages/admin/AdminUserDetailPage'
+import AdminUserFormPage from './pages/admin/AdminUserFormPage'
 import AdminBrandsPage from './pages/admin/AdminBrandsPage'
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage'
+import AdminPickupPointsPage from './pages/admin/AdminPickupPointsPage'
 
 export default function App() {
   return (
@@ -77,8 +80,12 @@ export default function App() {
         <Route path="products/:id" element={<AdminProductDetailPage />} />
         <Route path="products/:id/edit" element={<AdminProductFormPage />} />
         <Route path="users" element={<AdminUsersPage />} />
+        <Route path="users/new" element={<AdminUserFormPage />} />
+        <Route path="users/:id" element={<AdminUserDetailPage />} />
+        <Route path="users/:id/edit" element={<AdminUserFormPage />} />
         <Route path="brands" element={<AdminBrandsPage />} />
         <Route path="categories" element={<AdminCategoriesPage />} />
+        <Route path="pickup-points" element={<AdminPickupPointsPage />} />
       </Route>
     </Routes>
   )

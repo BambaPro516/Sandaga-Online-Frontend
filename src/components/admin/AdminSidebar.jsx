@@ -6,6 +6,7 @@ import {
   Users,
   Tag,
   FolderTree,
+  Store,
   X,
 } from 'lucide-react'
 import { useLang } from '../../context/LanguageContext'
@@ -20,6 +21,7 @@ export default function AdminSidebar({ open = false, onClose }) {
     { to: '/admin/users', icon: Users, label: t('adminNavUsers') },
     { to: '/admin/brands', icon: Tag, label: t('adminNavBrands') },
     { to: '/admin/categories', icon: FolderTree, label: t('adminNavCategories') },
+    { to: '/admin/pickup-points', icon: Store, label: t('adminNavPickupPoints') },
   ]
 
   return (

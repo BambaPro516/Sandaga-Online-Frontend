@@ -16,12 +16,26 @@ export function AuthProvider({ children }) {
     }
   })
   const [loading, setLoading] = useState(false)
+  // null = not yet verified by backend; true/false = verified result
+  const [isAdmin, setIsAdmin] = useState(null)
   const refreshingRef = useRef(null)
 
   const persistUser = (next) => {
     setUser(next)
     if (next) localStorage.setItem(USER_KEY, JSON.stringify(next))
     else localStorage.removeItem(USER_KEY)
+  }
+
+  const checkAdmin = async () => {
+    try {
+      await authService.verifyAdmin()
+      setIsAdmin(true)
+      return true
+    } catch (e) {
+      if (e?.status === 403) setIsAdmin(false)
+      else setIsAdmin(null)
+      return false
+    }
   }
 
   const logout = async () => {
@@ -33,6 +47,7 @@ export function AuthProvider({ children }) {
     }
     tokenStore.clear()
     persistUser(null)
+    setIsAdmin(null)
   }
 
   const refreshSession = async () => {
@@ -71,7 +86,9 @@ export function AuthProvider({ children }) {
     ;(async () => {
       try {
         const profile = await authService.getMe()
-        if (!cancelled) persistUser(profile)
+        if (cancelled) return
+        persistUser(profile)
+        await checkAdmin()
       } catch {
         // token likely invalid; refresh flow in api.js clears session on failure
       }
@@ -87,6 +104,7 @@ export function AuthProvider({ children }) {
       const data = await authService.login(email, password)
       tokenStore.set(data.accessToken, data.refreshToken)
       persistUser(data.user)
+      await checkAdmin()
       return data.user
     } finally {
       setLoading(false)
@@ -99,6 +117,7 @@ export function AuthProvider({ children }) {
       const data = await authService.register(payload)
       tokenStore.set(data.accessToken, data.refreshToken)
       persistUser(data.user)
+      await checkAdmin()
       return data.user
     } finally {
       setLoading(false)
@@ -115,13 +134,15 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       isAuthenticated: !!user,
+      isAdmin,
       loading,
       login,
       register,
       logout,
       refreshProfile,
+      checkAdmin,
     }),
-    [user, loading],
+    [user, loading, isAdmin],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
