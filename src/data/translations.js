@@ -284,6 +284,16 @@ const translations = {
     payStatus_FAILED: 'Échec',
     payStatus_REFUNDED: 'Remboursé',
 
+    // Guest checkout
+    guestCheckoutHint: 'Vous avez déjà un compte ?',
+    guestInfoTitle: 'Vos coordonnées',
+    guestInfoSubtitle: "Nous enverrons votre confirmation de commande par e-mail.",
+    fillGuestInfo: 'Veuillez renseigner toutes vos coordonnées.',
+    fillAddressFields: "Veuillez renseigner tous les champs de l'adresse.",
+    orderNumber: 'Numéro de commande',
+    guestOrderSavedHint:
+      'Conservez précieusement ce numéro — vous en aurez besoin pour le suivi de votre commande.',
+
     // Admin panel
     adminPanel: 'Espace admin',
     backToStore: 'Retour à la boutique',
@@ -847,6 +857,16 @@ const translations = {
     payStatus_PAID: 'Paid',
     payStatus_FAILED: 'Failed',
     payStatus_REFUNDED: 'Refunded',
+
+    // Guest checkout
+    guestCheckoutHint: 'Already have an account?',
+    guestInfoTitle: 'Your details',
+    guestInfoSubtitle: "We'll send your order confirmation to this email.",
+    fillGuestInfo: 'Please fill in all your contact details.',
+    fillAddressFields: 'Please fill in all required address fields.',
+    orderNumber: 'Order number',
+    guestOrderSavedHint:
+      "Keep this number — you'll need it to track your order.",
 
     // Admin panel
     adminPanel: 'Admin Panel',

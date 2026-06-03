@@ -37,14 +37,7 @@ export default function App() {
         <Route path="/deals" element={<ShopPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/account" element={<AccountPage />} />
-        <Route
-          path="/checkout"
-          element={
-            <RequireAuth>
-              <CheckoutPage />
-            </RequireAuth>
-          }
-        />
+        <Route path="/checkout" element={<CheckoutPage />} />
         <Route
           path="/my-orders"
           element={

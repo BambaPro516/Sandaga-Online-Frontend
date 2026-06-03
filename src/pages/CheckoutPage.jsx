@@ -7,8 +7,12 @@ import {
   AlertCircle,
   Plus,
   Check,
+  CheckCircle2,
   ArrowLeft,
   Loader2,
+  Mail,
+  User,
+  Phone,
 } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
@@ -30,6 +34,7 @@ const DELIVERY_METHODS = {
 
 const PAYMENT_METHODS = ['WAVE', 'ORANGE_MONEY', 'BANK_CARD', 'CASH']
 const PAYMENT_TIMINGS = ['PREPAID', 'ON_DELIVERY']
+const SHIPPING_FEE = 2000
 
 const todayISO = () => {
   const d = new Date()
@@ -38,60 +43,84 @@ const todayISO = () => {
 }
 
 export default function CheckoutPage() {
-  const { t } = useLang()
-  const { user, refreshProfile } = useAuth()
-  const { items: cartItems } = useCart()
+  const { t, lang } = useLang()
+  const { user, isAuthenticated, refreshProfile } = useAuth()
+  const { items: cartItems, clearCart } = useCart()
   const navigate = useNavigate()
+  const isGuest = !isAuthenticated
 
   const [summary, setSummary] = useState(null)
-  const [loadingSummary, setLoadingSummary] = useState(true)
+  const [loading, setLoading] = useState(true)
   const [pickupPoints, setPickupPoints] = useState([])
 
-  const [deliveryMethod, setDeliveryMethod] = useState(DELIVERY_METHODS.HOME_DELIVERY)
+  // Auth-only state
   const [shippingAddressId, setShippingAddressId] = useState('')
+  const [showAddressForm, setShowAddressForm] = useState(false)
+  const [savingAddress, setSavingAddress] = useState(false)
+
+  // Guest-only state
+  const [guestInfo, setGuestInfo] = useState({
+    email: '',
+    firstName: '',
+    lastName: '',
+    phone: '',
+  })
+  const [guestAddress, setGuestAddress] = useState({
+    street: '',
+    city: '',
+    state: '',
+    zipCode: '',
+    country: 'Sénégal',
+  })
+
+  // Shared form state
+  const [deliveryMethod, setDeliveryMethod] = useState(DELIVERY_METHODS.HOME_DELIVERY)
   const [pickupPointId, setPickupPointId] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('WAVE')
   const [paymentTiming, setPaymentTiming] = useState('PREPAID')
   const [deliveryDate, setDeliveryDate] = useState(todayISO())
   const [notes, setNotes] = useState('')
 
-  const [showAddressForm, setShowAddressForm] = useState(false)
-  const [savingAddress, setSavingAddress] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState(null)
+  const [placedOrder, setPlacedOrder] = useState(null)
 
   const addresses = user?.addresses ?? []
 
-  // Initial load: fetch summary + pickup points + refresh profile (for addresses).
+  // Initial load: always fetch pickup points; auth users also fetch summary + profile.
   useEffect(() => {
     let cancelled = false
-    setLoadingSummary(true)
-    Promise.allSettled([
-      cartService.getSummary(),
-      pickupPointService.getAll(),
-      refreshProfile().catch(() => null),
-    ]).then(([sumRes, ppRes]) => {
+    setLoading(true)
+    const tasks = [pickupPointService.getAll()]
+    if (!isGuest) {
+      tasks.push(cartService.getSummary())
+      tasks.push(refreshProfile().catch(() => null))
+    }
+    Promise.allSettled(tasks).then((results) => {
       if (cancelled) return
-      if (sumRes.status === 'fulfilled') setSummary(sumRes.value)
+      const ppRes = results[0]
       if (ppRes.status === 'fulfilled') {
-        const list = (ppRes.value || []).filter((p) => p.isActive !== false)
-        setPickupPoints(list)
+        setPickupPoints((ppRes.value || []).filter((p) => p.isActive !== false))
       }
-      setLoadingSummary(false)
+      if (!isGuest) {
+        const sumRes = results[1]
+        if (sumRes.status === 'fulfilled') setSummary(sumRes.value)
+      }
+      setLoading(false)
     })
     return () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [isGuest])
 
-  // Pre-select default address once profile is loaded.
+  // Auth: pre-select default address.
   useEffect(() => {
-    if (!shippingAddressId && addresses.length > 0) {
+    if (!isGuest && !shippingAddressId && addresses.length > 0) {
       const def = addresses.find((a) => a.isDefault) || addresses[0]
       setShippingAddressId(def.id)
     }
-  }, [addresses, shippingAddressId])
+  }, [isGuest, addresses, shippingAddressId])
 
   // Pre-select first active pickup point.
   useEffect(() => {
@@ -107,15 +136,38 @@ export default function CheckoutPage() {
     }
   }, [paymentMethod, paymentTiming])
 
-  const shippingCost = useMemo(
-    () => (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY ? 2000 : 0),
-    [deliveryMethod],
-  )
+  // Display items + totals (source differs between guest and auth).
+  const displayItems = useMemo(() => {
+    if (isGuest) {
+      return cartItems.map((i) => ({
+        productId: i.id,
+        productName: i.name,
+        quantity: i.quantity,
+        subtotal: (Number(i.price) || 0) * i.quantity,
+      }))
+    }
+    return summary?.items || []
+  }, [isGuest, cartItems, summary])
 
-  const subtotal = summary?.subtotal ?? 0
+  const subtotal = useMemo(() => {
+    if (isGuest) return displayItems.reduce((s, i) => s + i.subtotal, 0)
+    return summary?.subtotal ?? 0
+  }, [isGuest, displayItems, summary])
+
+  const shippingCost =
+    deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY ? SHIPPING_FEE : 0
   const totalAmount = subtotal + shippingCost
 
-  if (!loadingSummary && (!summary || summary.itemsCount === 0) && cartItems.length === 0) {
+  // Guest confirmation view.
+  if (placedOrder) {
+    return <GuestOrderConfirmation order={placedOrder} t={t} lang={lang} />
+  }
+
+  // Empty cart guard.
+  const isCartEmpty = isGuest
+    ? cartItems.length === 0
+    : !loading && (!summary || summary.itemsCount === 0) && cartItems.length === 0
+  if (!loading && isCartEmpty) {
     return (
       <div className="container mx-auto px-4 py-20 text-center">
         <h1 className="text-2xl font-bold mb-2">{t('cartEmpty')}</h1>
@@ -128,10 +180,22 @@ export default function CheckoutPage() {
   }
 
   const validate = () => {
-    if (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY && !shippingAddressId) {
-      return t('chooseAddressFirst')
+    if (isGuest) {
+      const g = guestInfo
+      if (!g.email.trim() || !g.firstName.trim() || !g.lastName.trim() || !g.phone.trim()) {
+        return t('fillGuestInfo')
+      }
     }
-    if (deliveryMethod === DELIVERY_METHODS.PICKUP_POINT && !pickupPointId) {
+    if (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY) {
+      if (isGuest) {
+        const a = guestAddress
+        if (!a.street.trim() || !a.city.trim() || !a.zipCode.trim() || !a.country.trim()) {
+          return t('fillAddressFields')
+        }
+      } else if (!shippingAddressId) {
+        return t('chooseAddressFirst')
+      }
+    } else if (!pickupPointId) {
       return t('choosePickupFirst')
     }
     if (!deliveryDate) return t('chooseDeliveryDate')
@@ -146,23 +210,57 @@ export default function CheckoutPage() {
       setErrorMsg(v)
       return
     }
-    const payload = {
-      deliveryMethod,
-      paymentMethod,
-      paymentTiming,
-      deliveryDate: new Date(deliveryDate).toISOString(),
-    }
-    if (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY) {
-      payload.shippingAddressId = shippingAddressId
-    } else {
-      payload.pickupPointId = pickupPointId
-    }
-    if (notes.trim()) payload.notes = notes.trim()
 
     setSubmitting(true)
     try {
-      const order = await orderService.checkout(payload)
-      navigate(`/my-orders/${order.id}?placed=1`, { replace: true })
+      if (isGuest) {
+        const payload = {
+          items: cartItems.map((i) => ({ productId: i.id, quantity: i.quantity })),
+          guest: {
+            email: guestInfo.email.trim(),
+            firstName: guestInfo.firstName.trim(),
+            lastName: guestInfo.lastName.trim(),
+            phone: guestInfo.phone.trim(),
+          },
+          deliveryMethod,
+          paymentMethod,
+          paymentTiming,
+          deliveryDate: new Date(deliveryDate).toISOString(),
+        }
+        if (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY) {
+          const addr = {
+            street: guestAddress.street.trim(),
+            city: guestAddress.city.trim(),
+            zipCode: guestAddress.zipCode.trim(),
+            country: guestAddress.country.trim(),
+          }
+          const state = guestAddress.state.trim()
+          if (state) addr.state = state
+          payload.address = addr
+        } else {
+          payload.pickupPointId = pickupPointId
+        }
+        if (notes.trim()) payload.notes = notes.trim()
+
+        const order = await orderService.guestCheckout(payload)
+        await clearCart()
+        setPlacedOrder(order)
+      } else {
+        const payload = {
+          deliveryMethod,
+          paymentMethod,
+          paymentTiming,
+          deliveryDate: new Date(deliveryDate).toISOString(),
+        }
+        if (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY) {
+          payload.shippingAddressId = shippingAddressId
+        } else {
+          payload.pickupPointId = pickupPointId
+        }
+        if (notes.trim()) payload.notes = notes.trim()
+        const order = await orderService.checkout(payload)
+        navigate(`/my-orders/${order.id}?placed=1`, { replace: true })
+      }
     } catch (err) {
       setErrorMsg(err.message || t('genericError'))
     } finally {
@@ -185,6 +283,16 @@ export default function CheckoutPage() {
     }
   }
 
+  const handleGuestInfoChange = (e) => {
+    const { name, value } = e.target
+    setGuestInfo((p) => ({ ...p, [name]: value }))
+  }
+
+  const handleGuestAddressChange = (e) => {
+    const { name, value } = e.target
+    setGuestAddress((p) => ({ ...p, [name]: value }))
+  }
+
   return (
     <div className="container mx-auto px-4 py-8">
       <Link
@@ -193,9 +301,18 @@ export default function CheckoutPage() {
       >
         <ArrowLeft size={16} /> {t('backToCart')}
       </Link>
-      <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-8">
+      <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
         {t('checkoutTitle')}
       </h1>
+      {isGuest && (
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-8">
+          {t('guestCheckoutHint')}{' '}
+          <Link to="/account" className="text-primary font-medium hover:underline">
+            {t('signIn')}
+          </Link>
+        </p>
+      )}
+      {!isGuest && <div className="mb-8" />}
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
@@ -206,6 +323,56 @@ export default function CheckoutPage() {
             </div>
           )}
 
+          {/* Guest contact info */}
+          {isGuest && (
+            <Section title={t('guestInfoTitle')} subtitle={t('guestInfoSubtitle')}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FieldWithIcon icon={Mail} className="sm:col-span-2">
+                  <Input
+                    type="email"
+                    name="email"
+                    placeholder={t('emailPlaceholder')}
+                    value={guestInfo.email}
+                    onChange={handleGuestInfoChange}
+                    className="pl-11"
+                    required
+                  />
+                </FieldWithIcon>
+                <FieldWithIcon icon={User}>
+                  <Input
+                    name="firstName"
+                    placeholder={t('firstName')}
+                    value={guestInfo.firstName}
+                    onChange={handleGuestInfoChange}
+                    className="pl-11"
+                    required
+                  />
+                </FieldWithIcon>
+                <FieldWithIcon icon={User}>
+                  <Input
+                    name="lastName"
+                    placeholder={t('lastName')}
+                    value={guestInfo.lastName}
+                    onChange={handleGuestInfoChange}
+                    className="pl-11"
+                    required
+                  />
+                </FieldWithIcon>
+                <FieldWithIcon icon={Phone} className="sm:col-span-2">
+                  <Input
+                    type="tel"
+                    name="phone"
+                    placeholder={t('phonePlaceholder')}
+                    value={guestInfo.phone}
+                    onChange={handleGuestInfoChange}
+                    className="pl-11"
+                    required
+                  />
+                </FieldWithIcon>
+              </div>
+            </Section>
+          )}
+
           {/* Delivery method */}
           <Section title={t('deliveryMethod')}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -214,7 +381,7 @@ export default function CheckoutPage() {
                 onClick={() => setDeliveryMethod(DELIVERY_METHODS.HOME_DELIVERY)}
                 icon={<Truck size={20} />}
                 title={t('homeDelivery')}
-                subtitle={`2 000 FCFA`}
+                subtitle={`${SHIPPING_FEE.toLocaleString()} FCFA`}
               />
               <OptionCard
                 selected={deliveryMethod === DELIVERY_METHODS.PICKUP_POINT}
@@ -226,63 +393,105 @@ export default function CheckoutPage() {
             </div>
           </Section>
 
-          {/* Address selector OR Pickup point selector */}
+          {/* Address (auth saved-addresses OR guest inline form) OR Pickup */}
           {deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY ? (
-            <Section
-              title={t('shippingAddress')}
-              action={
-                !showAddressForm && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAddressForm(true)}
-                    className="text-sm font-medium text-primary hover:text-primary-dark inline-flex items-center gap-1"
-                  >
-                    <Plus size={14} /> {t('newAddress')}
-                  </button>
-                )
-              }
-            >
-              {addresses.length === 0 && !showAddressForm && (
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {t('noAddressesYet')}{' '}
-                  <button
-                    type="button"
-                    onClick={() => setShowAddressForm(true)}
-                    className="font-semibold text-primary hover:text-primary-dark"
-                  >
-                    {t('addOneNow')}
-                  </button>
-                </p>
-              )}
-
-              {addresses.length > 0 && (
-                <div className="space-y-2">
-                  {addresses.map((a) => (
-                    <AddressCard
-                      key={a.id}
-                      address={a}
-                      selected={shippingAddressId === a.id}
-                      onSelect={() => setShippingAddressId(a.id)}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {showAddressForm && (
-                <div className="mt-4 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
-                  <AddressForm
-                    initial={{
-                      firstName: user?.firstName || '',
-                      lastName: user?.lastName || '',
-                      phone: user?.phone || '',
-                    }}
-                    onCancel={() => setShowAddressForm(false)}
-                    onSave={handleCreateAddress}
-                    saving={savingAddress}
+            isGuest ? (
+              <Section title={t('shippingAddress')}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    name="street"
+                    placeholder={t('streetPh')}
+                    value={guestAddress.street}
+                    onChange={handleGuestAddressChange}
+                    required
+                    className="sm:col-span-2"
+                  />
+                  <Input
+                    name="city"
+                    placeholder={t('cityPh')}
+                    value={guestAddress.city}
+                    onChange={handleGuestAddressChange}
+                    required
+                  />
+                  <Input
+                    name="state"
+                    placeholder={t('statePh')}
+                    value={guestAddress.state}
+                    onChange={handleGuestAddressChange}
+                  />
+                  <Input
+                    name="zipCode"
+                    placeholder={t('zipCodePh')}
+                    value={guestAddress.zipCode}
+                    onChange={handleGuestAddressChange}
+                    required
+                  />
+                  <Input
+                    name="country"
+                    placeholder={t('countryPh')}
+                    value={guestAddress.country}
+                    onChange={handleGuestAddressChange}
+                    required
                   />
                 </div>
-              )}
-            </Section>
+              </Section>
+            ) : (
+              <Section
+                title={t('shippingAddress')}
+                action={
+                  !showAddressForm && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddressForm(true)}
+                      className="text-sm font-medium text-primary hover:text-primary-dark inline-flex items-center gap-1"
+                    >
+                      <Plus size={14} /> {t('newAddress')}
+                    </button>
+                  )
+                }
+              >
+                {addresses.length === 0 && !showAddressForm && (
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {t('noAddressesYet')}{' '}
+                    <button
+                      type="button"
+                      onClick={() => setShowAddressForm(true)}
+                      className="font-semibold text-primary hover:text-primary-dark"
+                    >
+                      {t('addOneNow')}
+                    </button>
+                  </p>
+                )}
+
+                {addresses.length > 0 && (
+                  <div className="space-y-2">
+                    {addresses.map((a) => (
+                      <AddressCard
+                        key={a.id}
+                        address={a}
+                        selected={shippingAddressId === a.id}
+                        onSelect={() => setShippingAddressId(a.id)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {showAddressForm && (
+                  <div className="mt-4 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <AddressForm
+                      initial={{
+                        firstName: user?.firstName || '',
+                        lastName: user?.lastName || '',
+                        phone: user?.phone || '',
+                      }}
+                      onCancel={() => setShowAddressForm(false)}
+                      onSave={handleCreateAddress}
+                      saving={savingAddress}
+                    />
+                  </div>
+                )}
+              </Section>
+            )
           ) : (
             <Section title={t('chooseAPickup')}>
               {pickupPoints.length === 0 ? (
@@ -371,33 +580,42 @@ export default function CheckoutPage() {
               {t('orderSummary')}
             </h3>
 
-            {loadingSummary ? (
+            {loading ? (
               <p className="text-sm text-gray-500 dark:text-gray-400">{t('loading')}…</p>
             ) : (
               <>
                 <ul className="space-y-2 mb-4 max-h-64 overflow-y-auto">
-                  {summary?.items?.map((it) => (
+                  {displayItems.map((it) => (
                     <li key={it.productId} className="flex gap-2 text-sm">
                       <span className="text-gray-500 shrink-0">×{it.quantity}</span>
                       <span className="flex-1 line-clamp-1">{it.productName}</span>
-                      <span className="font-medium">{it.subtotal} FCFA</span>
+                      <span className="font-medium">
+                        {Number(it.subtotal).toLocaleString()} FCFA
+                      </span>
                     </li>
                   ))}
                 </ul>
 
                 <div className="space-y-2 text-sm border-t border-gray-200 dark:border-gray-700 pt-3">
-                  <Row label={t('subtotal')} value={`${subtotal} FCFA`} />
+                  <Row
+                    label={t('subtotal')}
+                    value={`${Number(subtotal).toLocaleString()} FCFA`}
+                  />
                   <Row
                     label={t('shipping')}
                     value={
-                      shippingCost === 0 ? t('free') : `${shippingCost} FCFA`
+                      shippingCost === 0
+                        ? t('free')
+                        : `${shippingCost.toLocaleString()} FCFA`
                     }
                   />
                   <div className="border-t border-gray-200 dark:border-gray-700 pt-2 flex justify-between text-base">
                     <span className="font-bold text-gray-900 dark:text-white">
                       {t('total')}
                     </span>
-                    <span className="font-bold text-primary">{totalAmount} FCFA</span>
+                    <span className="font-bold text-primary">
+                      {Number(totalAmount).toLocaleString()} FCFA
+                    </span>
                   </div>
                 </div>
               </>
@@ -407,7 +625,7 @@ export default function CheckoutPage() {
               size="lg"
               className="w-full mt-6"
               type="submit"
-              disabled={submitting || loadingSummary}
+              disabled={submitting || loading}
             >
               {submitting ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
               {submitting ? t('placingOrder') : t('placeOrder')}
@@ -419,15 +637,112 @@ export default function CheckoutPage() {
   )
 }
 
-function Section({ title, action, children }) {
+function GuestOrderConfirmation({ order, t }) {
+  return (
+    <div className="container mx-auto px-4 py-12">
+      <div className="max-w-2xl mx-auto">
+        <div className="text-center mb-8">
+          <div className="inline-flex w-20 h-20 items-center justify-center rounded-full bg-green-100 text-green-600 mb-4">
+            <CheckCircle2 size={40} />
+          </div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            {t('orderPlacedTitle')}
+          </h1>
+          <p className="text-gray-500 dark:text-gray-400">{t('orderPlacedMessage')}</p>
+        </div>
+
+        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6 mb-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+            <div>
+              <div className="text-xs uppercase tracking-wide text-gray-500">
+                {t('orderNumber')}
+              </div>
+              <div className="text-xl font-bold text-gray-900 dark:text-white">
+                {order.orderNumber}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-xs uppercase tracking-wide text-gray-500">{t('total')}</div>
+              <div className="text-xl font-bold text-primary">
+                {Number(order.totalAmount).toLocaleString()} FCFA
+              </div>
+            </div>
+          </div>
+
+          <ul className="divide-y divide-gray-100 dark:divide-gray-700 mb-4">
+            {order.items?.map((it) => (
+              <li key={it.id} className="flex justify-between py-2 text-sm">
+                <span className="text-gray-700 dark:text-gray-300">
+                  {it.quantity}× {it.productName}
+                </span>
+                <span className="font-medium">
+                  {Number(it.totalPrice).toLocaleString()} FCFA
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="text-sm space-y-1 text-gray-600 dark:text-gray-400 border-t border-gray-100 dark:border-gray-700 pt-3">
+            <Row
+              label={t('subtotal')}
+              value={`${Number(order.subtotal).toLocaleString()} FCFA`}
+            />
+            <Row
+              label={t('shipping')}
+              value={
+                Number(order.shippingCost) === 0
+                  ? t('free')
+                  : `${Number(order.shippingCost).toLocaleString()} FCFA`
+              }
+            />
+          </div>
+        </div>
+
+        <p className="text-xs text-center text-gray-500 dark:text-gray-400 mb-4">
+          {t('guestOrderSavedHint')}
+        </p>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link to="/shop" className="flex-1">
+            <Button variant="outline" className="w-full">
+              {t('continueShopping')}
+            </Button>
+          </Link>
+          <Link to="/account" className="flex-1">
+            <Button className="w-full">{t('createMyAccount')}</Button>
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Section({ title, subtitle, action, children }) {
   return (
     <section className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
+      <div className="flex items-start justify-between mb-4 gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
+          {subtitle && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{subtitle}</p>
+          )}
+        </div>
         {action}
       </div>
       {children}
     </section>
+  )
+}
+
+function FieldWithIcon({ icon: Icon, children, className = '' }) {
+  return (
+    <div className={`relative ${className}`}>
+      <Icon
+        size={18}
+        className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none"
+      />
+      {children}
+    </div>
   )
 }
 
