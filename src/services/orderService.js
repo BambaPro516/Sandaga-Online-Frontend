@@ -1,4 +1,4 @@
-import { authFetch } from './api'
+import { apiFetch, authFetch } from './api'
 
 export const orderService = {
   getMine() {
@@ -19,6 +19,13 @@ export const orderService = {
   cancel(id) {
     return authFetch(`/my-orders/${id}/cancel`, {
       method: 'POST',
+    })
+  },
+
+  guestCheckout(payload) {
+    return apiFetch('/checkout/guest', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     })
   },
 }
