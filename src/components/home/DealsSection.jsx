@@ -5,13 +5,20 @@ import Rating from '../ui/Rating'
 import Button from '../ui/Button'
 import { useCart } from '../../context/CartContext'
 import { useLang } from '../../context/LanguageContext'
+import { useToast } from '../../context/ToastContext'
 import { productService } from '../../services/productService'
 import { useApi } from '../../hooks/useApi'
 
 export default function DealsSection() {
   const { addToCart } = useCart()
   const { t } = useLang()
+  const { showToast } = useToast()
   const { data: deals } = useApi(() => productService.getDeals(), [])
+
+  const handleAddToCart = (deal) => {
+    addToCart(deal)
+    showToast(t('addedToCart'), 'cart')
+  }
 
   return (
     <section className="py-10 md:py-16">
@@ -76,7 +83,7 @@ export default function DealsSection() {
                   <Button
                     size="sm"
                     className="w-full mt-3"
-                    onClick={() => addToCart(deal)}
+                    onClick={() => handleAddToCart(deal)}
                   >
                     {t('addToCart')}
                   </Button>
