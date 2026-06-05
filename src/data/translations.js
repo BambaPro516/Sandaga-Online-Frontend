@@ -54,6 +54,9 @@ const translations = {
     addToCart: 'Ajouter au panier',
     addToWishlist: 'Ajouter aux favoris',
     quickView: 'Aperçu rapide',
+    addedToCart: 'Produit ajouté au panier ✓',
+    addedToWishlist: 'Ajouté à vos favoris ✓',
+    removedFromWishlist: 'Retiré de vos favoris',
 
     // Promo banners
     smartWatches: 'Montres connectées',
@@ -628,6 +631,9 @@ const translations = {
     addToCart: 'Add to Cart',
     addToWishlist: 'Add to wishlist',
     quickView: 'Quick view',
+    addedToCart: 'Added to your cart ✓',
+    addedToWishlist: 'Added to your wishlist ✓',
+    removedFromWishlist: 'Removed from your wishlist',
 
     // Promo banners
     smartWatches: 'Smart Watches',

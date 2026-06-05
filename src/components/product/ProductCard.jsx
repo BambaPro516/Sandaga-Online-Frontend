@@ -6,12 +6,14 @@ import { useCart } from '../../context/CartContext'
 import { useLang } from '../../context/LanguageContext'
 import { useAuth } from '../../context/AuthContext'
 import { useWishlist } from '../../context/WishlistContext'
+import { useToast } from '../../context/ToastContext'
 
 export default function ProductCard({ product }) {
   const { addToCart } = useCart()
   const { t } = useLang()
   const { isAuthenticated } = useAuth()
   const { isInWishlist, toggle } = useWishlist()
+  const { showToast } = useToast()
   const navigate = useNavigate()
 
   const discount = product.originalPrice
@@ -20,6 +22,13 @@ export default function ProductCard({ product }) {
 
   const inWishlist = isInWishlist(product.id)
 
+  const handleAddToCart = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    addToCart(product)
+    showToast(t('addedToCart'), 'cart')
+  }
+
   const handleWishlist = async (e) => {
     e.preventDefault()
     e.stopPropagation()
@@ -27,8 +36,13 @@ export default function ProductCard({ product }) {
       navigate('/account')
       return
     }
+    const wasInWishlist = inWishlist
     try {
       await toggle(product)
+      showToast(
+        wasInWishlist ? t('removedFromWishlist') : t('addedToWishlist'),
+        wasInWishlist ? 'info' : 'wishlist',
+      )
     } catch {
       // Silently ignore — optimistic state already reverted by WishlistContext.
     }
@@ -51,7 +65,7 @@ export default function ProductCard({ product }) {
         {/* Hover actions */}
         <div className="absolute right-2 top-2 flex flex-col gap-2 opacity-0 group-hover:opacity-100 translate-x-2 group-hover:translate-x-0 transition-all duration-300">
           <button
-            onClick={() => addToCart(product)}
+            onClick={handleAddToCart}
             className="w-9 h-9 flex items-center justify-center bg-white dark:bg-gray-800 rounded-full shadow-md hover:bg-primary hover:text-white transition-colors"
             title={t('addToCart')}
           >

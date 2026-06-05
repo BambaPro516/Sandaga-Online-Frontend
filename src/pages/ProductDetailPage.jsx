@@ -1,10 +1,13 @@
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { ShoppingCart, Heart, ChevronRight, Minus, Plus, Truck, RotateCcw, Shield } from 'lucide-react'
 import { useState } from 'react'
 import { productService } from '../services/productService'
 import { useApi } from '../hooks/useApi'
 import { useCart } from '../context/CartContext'
 import { useLang } from '../context/LanguageContext'
+import { useAuth } from '../context/AuthContext'
+import { useWishlist } from '../context/WishlistContext'
+import { useToast } from '../context/ToastContext'
 import Button from '../components/ui/Button'
 import Rating from '../components/ui/Rating'
 import ProductGrid from '../components/product/ProductGrid'
@@ -13,6 +16,10 @@ export default function ProductDetailPage() {
   const { slug } = useParams()
   const { addToCart } = useCart()
   const { t } = useLang()
+  const { isAuthenticated } = useAuth()
+  const { isInWishlist, toggle } = useWishlist()
+  const { showToast } = useToast()
+  const navigate = useNavigate()
   const [quantity, setQuantity] = useState(1)
   const [activeImage, setActiveImage] = useState(0)
 
@@ -43,6 +50,30 @@ export default function ProductDetailPage() {
   const discount = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : null
+
+  const inWishlist = isInWishlist(product.id)
+
+  const handleAddToCart = () => {
+    addToCart(product, quantity)
+    showToast(t('addedToCart'), 'cart')
+  }
+
+  const handleWishlist = async () => {
+    if (!isAuthenticated) {
+      navigate('/account')
+      return
+    }
+    const wasInWishlist = inWishlist
+    try {
+      await toggle(product)
+      showToast(
+        wasInWishlist ? t('removedFromWishlist') : t('addedToWishlist'),
+        wasInWishlist ? 'info' : 'wishlist',
+      )
+    } catch {
+      // Silently ignore — optimistic state already reverted by WishlistContext.
+    }
+  }
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -143,12 +174,19 @@ export default function ProductDetailPage() {
             <Button
               size="lg"
               className="flex-1"
-              onClick={() => addToCart(product, quantity)}
+              onClick={handleAddToCart}
             >
               <ShoppingCart size={18} /> {t('addToCart')}
             </Button>
-            <Button variant="outline" size="lg">
-              <Heart size={18} />
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={handleWishlist}
+              title={inWishlist ? t('removeFromWishlist') : t('addToWishlist')}
+              aria-pressed={inWishlist}
+              className={inWishlist ? 'text-accent border-accent' : ''}
+            >
+              <Heart size={18} fill={inWishlist ? 'currentColor' : 'none'} />
             </Button>
           </div>
 
