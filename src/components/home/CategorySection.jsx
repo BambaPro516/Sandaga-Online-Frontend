@@ -19,8 +19,10 @@ const categoryNameKeys = {
 
 export default function CategorySection() {
   const { t } = useLang()
-  const { data: categories } = useApi(() => productService.getCategories(), [])
-  const { data: products } = useApi(() => productService.getProducts(), [])
+  const { data: categories, loading: categoriesLoading } = useApi(() => productService.getCategories(), [])
+  const { data: products, loading: productsLoading } = useApi(() => productService.getProducts(), [])
+
+  const isLoading = categoriesLoading || productsLoading
 
   const [activeSlug, setActiveSlug] = useState(null)
   const trackRef = useRef(null)
@@ -119,7 +121,11 @@ export default function CategorySection() {
             onScroll={updateScrollState}
             className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth px-1 py-1"
           >
-            {filtered.length > 0 ? (
+            {isLoading ? (
+              <div className="py-12 w-full text-center">
+                <div className="inline-block w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+              </div>
+            ) : filtered.length > 0 ? (
               filtered.map(product => (
                 <div key={product.id} className="w-[220px] sm:w-[240px] md:w-[260px] shrink-0">
                   <ProductCard product={product} />
