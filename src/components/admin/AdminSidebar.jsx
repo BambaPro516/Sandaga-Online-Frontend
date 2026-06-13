@@ -7,6 +7,8 @@ import {
   Tag,
   FolderTree,
   Store,
+  Image as ImageIcon,
+  BadgePercent,
   X,
 } from 'lucide-react'
 import { useLang } from '../../context/LanguageContext'
@@ -22,6 +24,8 @@ export default function AdminSidebar({ open = false, onClose }) {
     { to: '/admin/brands', icon: Tag, label: t('adminNavBrands') },
     { to: '/admin/categories', icon: FolderTree, label: t('adminNavCategories') },
     { to: '/admin/pickup-points', icon: Store, label: t('adminNavPickupPoints') },
+    { to: '/admin/deals', icon: BadgePercent, label: t('adminNavDeals') },
+    { to: '/admin/banners', icon: ImageIcon, label: t('adminNavBanners') },
   ]
 
   return (

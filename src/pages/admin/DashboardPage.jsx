@@ -7,6 +7,8 @@ import {
   Tag,
   FolderTree,
   Store,
+  Image as ImageIcon,
+  BadgePercent,
   Clock,
   CheckCircle2,
   Truck,
@@ -165,6 +167,8 @@ export default function DashboardPage() {
             <ModuleLink to="/admin/brands" icon={Tag} label={t('adminNavBrands')} />
             <ModuleLink to="/admin/categories" icon={FolderTree} label={t('adminNavCategories')} />
             <ModuleLink to="/admin/pickup-points" icon={Store} label={t('adminNavPickupPoints')} />
+            <ModuleLink to="/admin/deals" icon={BadgePercent} label={t('adminNavDeals')} />
+            <ModuleLink to="/admin/banners" icon={ImageIcon} label={t('adminNavBanners')} />
           </ul>
         </div>
       </div>
