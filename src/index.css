@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Drive the `dark:` variant from the `.dark` class on <html> (toggled in
+   ThemeContext) instead of Tailwind v4's default prefers-color-scheme media query. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-primary: #0f66dd;
   --color-primary-dark: #0b4ea8;
