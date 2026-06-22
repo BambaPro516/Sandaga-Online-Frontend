@@ -45,7 +45,7 @@ export default function AdminSidebar({ open = false, onClose }) {
         <div className="h-16 flex items-center justify-between px-5 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-lg">B</span>
+              <span className="text-white font-bold text-lg">S</span>
             </div>
             <span className="font-bold text-navy dark:text-white">
               {t('adminPanel')}
