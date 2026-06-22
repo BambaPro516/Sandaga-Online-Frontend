@@ -39,9 +39,9 @@ export default function Footer() {
           <div>
             <Link to="/" className="flex items-center gap-2 mb-4">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-lg">B</span>
+                <span className="text-white font-bold text-lg">S</span>
               </div>
-              <span className="text-xl font-bold text-white">Buurelec</span>
+              <span className="text-xl font-bold text-white">Sandaga-Online</span>
             </Link>
             <p className="text-sm mb-4 leading-relaxed">
               {t('footerDesc')}
@@ -112,7 +112,7 @@ export default function Footer() {
       {/* Bottom bar */}
       <div className="border-t border-gray-800">
         <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-gray-500">
-          <span>&copy; {new Date().getFullYear()} Buurelec. {t('allRightsReserved')}</span>
+          <span>&copy; {new Date().getFullYear()} Sandaga-Online. {t('allRightsReserved')}</span>
           <div className="flex items-center gap-4">
             <Link to="/privacy" className="hover:text-gray-300 transition-colors">{t('privacyPolicy')}</Link>
             <Link to="/terms" className="hover:text-gray-300 transition-colors">{t('termsOfService')}</Link>
