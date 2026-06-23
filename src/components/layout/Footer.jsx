@@ -3,6 +3,7 @@ import { Mail, Phone, MapPin, Globe, MessageCircle, Camera, Play } from 'lucide-
 import Input from '../ui/Input'
 import Button from '../ui/Button'
 import { useLang } from '../../context/LanguageContext'
+import { useSettings } from '../../context/SettingsContext'
 
 const socialLinks = [
   { icon: Globe, href: '#', label: 'Facebook' },
@@ -13,6 +14,13 @@ const socialLinks = [
 
 export default function Footer() {
   const { t } = useLang()
+  const { settings } = useSettings()
+  const fallback = t('notDefined')
+
+  const addressLine = formatAddress(settings) || fallback
+  const phone = settings?.contactPhone || fallback
+  const email = settings?.contactEmail || fallback
+  const siteName = settings?.siteName || 'Buurelec'
 
   const footerLinks = {
     [t('quickLinks')]: [
@@ -38,26 +46,50 @@ export default function Footer() {
           {/* Brand */}
           <div>
             <Link to="/" className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-lg">S</span>
-              </div>
-              <span className="text-xl font-bold text-white">Sandaga-Online</span>
+              {settings?.logoUrl ? (
+                <img
+                  src={settings.logoUrl}
+                  alt={siteName}
+                  className="w-8 h-8 rounded-lg object-contain bg-white/5"
+                />
+              ) : (
+                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-lg">
+                    {siteName.charAt(0).toUpperCase()}
+                  </span>
+                </div>
+              )}
+              <span className="text-xl font-bold text-white">{siteName}</span>
             </Link>
             <p className="text-sm mb-4 leading-relaxed">
-              {t('footerDesc')}
+              {settings?.siteTagline || t('footerDesc')}
             </p>
             <div className="space-y-2 text-sm">
-              <div className="flex items-center gap-2">
-                <MapPin size={14} className="text-primary shrink-0" />
-                <span>{t('addressValue')}</span>
+              <div className="flex items-start gap-2">
+                <MapPin size={14} className="text-primary shrink-0 mt-0.5" />
+                <span className={addressLine === fallback ? 'italic text-gray-500' : ''}>
+                  {addressLine}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <Phone size={14} className="text-primary shrink-0" />
-                <span>+1 (555) 123-4567</span>
+                {phone === fallback ? (
+                  <span className="italic text-gray-500">{phone}</span>
+                ) : (
+                  <a href={`tel:${phone}`} className="hover:text-primary transition-colors">
+                    {phone}
+                  </a>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <Mail size={14} className="text-primary shrink-0" />
-                <span>contact@buurelec.com</span>
+                {email === fallback ? (
+                  <span className="italic text-gray-500">{email}</span>
+                ) : (
+                  <a href={`mailto:${email}`} className="hover:text-primary transition-colors">
+                    {email}
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -112,7 +144,7 @@ export default function Footer() {
       {/* Bottom bar */}
       <div className="border-t border-gray-800">
         <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-gray-500">
-          <span>&copy; {new Date().getFullYear()} Sandaga-Online. {t('allRightsReserved')}</span>
+          <span>&copy; {new Date().getFullYear()} {siteName}. {t('allRightsReserved')}</span>
           <div className="flex items-center gap-4">
             <Link to="/privacy" className="hover:text-gray-300 transition-colors">{t('privacyPolicy')}</Link>
             <Link to="/terms" className="hover:text-gray-300 transition-colors">{t('termsOfService')}</Link>
@@ -121,4 +153,12 @@ export default function Footer() {
       </div>
     </footer>
   )
+}
+
+function formatAddress(settings) {
+  if (!settings) return ''
+  const parts = [settings.contactAddress, settings.contactCity, settings.contactCountry]
+    .map((p) => (p || '').trim())
+    .filter(Boolean)
+  return parts.join(', ')
 }
