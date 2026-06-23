@@ -7,6 +7,7 @@ import { LanguageProvider } from './context/LanguageContext'
 import { AuthProvider } from './context/AuthContext'
 import { WishlistProvider } from './context/WishlistContext'
 import { ToastProvider } from './context/ToastContext'
+import { SettingsProvider } from './context/SettingsContext'
 import App from './App.jsx'
 import './index.css'
 
@@ -16,13 +17,15 @@ createRoot(document.getElementById('root')).render(
       <LanguageProvider>
         <ToastProvider>
           <ThemeProvider>
-            <AuthProvider>
-              <WishlistProvider>
-                <CartProvider>
-                  <App />
-                </CartProvider>
-              </WishlistProvider>
-            </AuthProvider>
+            <SettingsProvider>
+              <AuthProvider>
+                <WishlistProvider>
+                  <CartProvider>
+                    <App />
+                  </CartProvider>
+                </WishlistProvider>
+              </AuthProvider>
+            </SettingsProvider>
           </ThemeProvider>
         </ToastProvider>
       </LanguageProvider>

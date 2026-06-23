@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   BadgePercent,
   X,
+  Settings
 } from 'lucide-react'
 import { useLang } from '../../context/LanguageContext'
 
@@ -26,6 +27,7 @@ export default function AdminSidebar({ open = false, onClose }) {
     { to: '/admin/pickup-points', icon: Store, label: t('adminNavPickupPoints') },
     { to: '/admin/deals', icon: BadgePercent, label: t('adminNavDeals') },
     { to: '/admin/banners', icon: ImageIcon, label: t('adminNavBanners') },
+    { to: '/admin/settings', icon: Settings, label: t('settings') },
   ]
 
   return (

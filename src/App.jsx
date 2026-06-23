@@ -28,6 +28,7 @@ import AdminPickupPointsPage from './pages/admin/AdminPickupPointsPage'
 import AdminBannersPage from './pages/admin/AdminBannersPage'
 import AdminDealsPage from './pages/admin/AdminDealsPage'
 import AdminDealDetailPage from './pages/admin/AdminDealDetailPage'
+import AdminSettingsPage from './pages/admin/AdminSettingsPage'
 
 export default function App() {
   return (
@@ -85,6 +86,7 @@ export default function App() {
         <Route path="banners" element={<AdminBannersPage />} />
         <Route path="deals" element={<AdminDealsPage />} />
         <Route path="deals/:id" element={<AdminDealDetailPage />} />
+        <Route path='settings' element={<AdminSettingsPage/>} />
       </Route>
     </Routes>
   )

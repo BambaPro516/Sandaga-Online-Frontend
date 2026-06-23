@@ -169,7 +169,7 @@ export default function DashboardPage() {
             <ModuleLink to="/admin/pickup-points" icon={Store} label={t('adminNavPickupPoints')} />
             <ModuleLink to="/admin/deals" icon={BadgePercent} label={t('adminNavDeals')} />
             <ModuleLink to="/admin/banners" icon={ImageIcon} label={t('adminNavBanners')} />
-          </ul>
+          </ul> 
         </div>
       </div>
     </div>
