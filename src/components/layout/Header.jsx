@@ -51,7 +51,7 @@ export default function Header() {
       {/* Main header */}
       <header className="sticky top-0 z-50 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 shadow-sm">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between h-24 lg:h-28 gap-4">
+          <div className="flex items-center justify-between h-16 lg:h-20 gap-4">
             {/* Mobile menu button */}
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -62,17 +62,13 @@ export default function Header() {
             </button>
 
             {/* Logo */}
-            <Link to="/" className="flex flex-col items-center justify-center shrink-0 group" aria-label="Sandaga Online">
-              <span className="inline-flex items-center justify-center rounded-xl bg-white p-2 shadow-sm ring-1 ring-gray-200 dark:ring-gray-700 transition-transform duration-200 group-hover:scale-105">
-                <img
-                  src="/logo sandaga icon.svg"
-                  alt="Sandaga Online"
-                  className="h-12 lg:h-16 w-auto object-contain"
-                />
-              </span>
-              <span className="mt-1.5 text-sm lg:text-base font-extrabold tracking-wide text-[#ba841b] whitespace-nowrap underline underline-offset-2 decoration-2">
-                Sandaga Online
-              </span>
+            <Link to="/" className="flex items-center shrink-0 group" aria-label="Sandaga Online">
+              <img
+                src={isDark ? '/logo-dark.png' : '/logo-light.png'}
+                alt="Sandaga Online"
+                // className="h-12 lg:h-14 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+                className="h-12 lg:h-14 w-auto object-contain transition-transform duration-200 scale-140"
+              />
             </Link>
 
             {/* Search bar - desktop */}
