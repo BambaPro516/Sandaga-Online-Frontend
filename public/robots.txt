@@ -1,0 +1,12 @@
+# https://www.sandaga-online.com robots.txt
+User-agent: *
+Allow: /
+
+# Do not index private / transactional / admin areas
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
+Disallow: /account
+Disallow: /my-orders
+
+Sitemap: https://www.sandaga-online.com/sitemap.xml

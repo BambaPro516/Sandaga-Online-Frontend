@@ -11,6 +11,7 @@ import { useToast } from '../context/ToastContext'
 import Button from '../components/ui/Button'
 import Rating from '../components/ui/Rating'
 import ProductGrid from '../components/product/ProductGrid'
+import Seo from '../components/seo/Seo'
 
 export default function ProductDetailPage() {
   const { slug } = useParams()
@@ -75,8 +76,20 @@ export default function ProductDetailPage() {
     }
   }
 
+  const metaDescription = (product.description || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160)
+
   return (
     <div className="container mx-auto px-4 py-8">
+      <Seo
+        title={product.name}
+        description={metaDescription || undefined}
+        path={`/product/${slug}`}
+        image={product.images?.[0]}
+        type="product"
+      />
       {/* Breadcrumb */}
       <div className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 mb-8">
         <Link to="/" className="hover:text-primary">{t('home')}</Link>

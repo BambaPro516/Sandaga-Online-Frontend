@@ -5,10 +5,12 @@ import DealsSection from "../components/home/DealsSection";
 import PromoBanners from "../components/home/PromoBanners";
 import BrandsSection from "../components/home/BrandsSection";
 import NewsletterSection from "../components/home/NewsletterSection";
+import Seo from "../components/seo/Seo";
 
 export default function HomePage() {
   return (
     <>
+      <Seo path="/" />
       <HeroSlider />
       <CategorySection />
       <PromoBanners />
