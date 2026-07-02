@@ -6,6 +6,7 @@ import { useApi } from '../hooks/useApi'
 import ProductGrid from '../components/product/ProductGrid'
 import Input from '../components/ui/Input'
 import Button from '../components/ui/Button'
+import Seo from '../components/seo/Seo'
 import { useLang } from '../context/LanguageContext'
 
 const categoryNameKeys = {
@@ -113,8 +114,21 @@ export default function ShopPage() {
     </div>
   )
 
+  const categoryLabel = selectedCategory
+    ? (categoryNameKeys[selectedCategory] ? t(categoryNameKeys[selectedCategory]) : selectedCategory)
+    : ''
+
   return (
     <div className="container mx-auto px-4 py-8">
+      <Seo
+        title={categoryLabel ? `${categoryLabel} — ${t('shop')}` : t('shop')}
+        description={
+          categoryLabel
+            ? `Découvrez notre sélection ${categoryLabel} chez Sandaga Online, avec livraison au Sénégal.`
+            : "Parcourez tous nos produits électroniques : smartphones, ordinateurs, écouteurs, TV, gaming et accessoires. Livraison au Sénégal."
+        }
+        path="/shop"
+      />
       {/* Breadcrumb */}
       <div className="text-sm text-gray-500 dark:text-gray-400 mb-6">
         {t('home')} / <span className="text-gray-900 dark:text-white">{t('shop')}</span>

@@ -1,6 +1,7 @@
 import { Mail, Phone, MapPin, Clock } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
+import Seo from '../components/seo/Seo'
 import { useLang } from '../context/LanguageContext'
 import { useSettings } from '../context/SettingsContext'
 
@@ -22,6 +23,11 @@ export default function ContactPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <Seo
+        title={t('contactUs')}
+        description="Contactez Sandaga Online — notre équipe vous accompagne pour vos achats d'électronique et le suivi de vos commandes au Sénégal."
+        path="/contact"
+      />
       <div className="text-center mb-12">
         <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-3">{t('contactUs')}</h1>
         <p className="text-gray-500 dark:text-gray-400 max-w-lg mx-auto">
