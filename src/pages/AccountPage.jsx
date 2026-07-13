@@ -433,7 +433,8 @@ function AuthForms({ onRegisterSuccess }) {
 
               <FieldWithIcon icon={Mail}>
                 <Input
-                  type="email"
+                  // type="email" 
+                  type="text"
                   name="email"
                   placeholder={t('emailPlaceholder')}
                   value={registerData.email}
