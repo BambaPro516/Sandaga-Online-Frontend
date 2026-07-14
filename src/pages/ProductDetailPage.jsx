@@ -142,10 +142,12 @@ export default function ProductDetailPage() {
           </div>
 
           <div className="flex items-baseline gap-3 mb-6">
-            <span className="text-3xl font-bold text-primary">${product.price}</span>
+            {/* <span className="text-3xl font-bold text-primary">${product.price}</span> */}
+            <span className="text-3xl font-bold text-primary">{product.price} FCFA</span>
             {product.originalPrice && (
               <>
-                <span className="text-lg text-gray-400 line-through">${product.originalPrice}</span>
+                {/* <span className="text-lg text-gray-400 line-through">${product.originalPrice}</span> */}
+                <span className="text-lg text-gray-400 line-through">{product.originalPrice} FCFA</span>
                 <span className="px-2 py-0.5 bg-accent/10 text-accent text-sm font-semibold rounded">-{discount}%</span>
               </>
             )}

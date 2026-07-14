@@ -312,6 +312,7 @@ const translations = {
     adminNavPickupPoints: 'Points relais',
     adminNavBanners: 'Bannières',
     adminNavDeals: 'Promotions',
+    adminNavSuppliers: 'Fournisseurs',
     adminDashboardTitle: 'Tableau de bord',
     adminDashboardSubtitle: "Vue d'ensemble de l'activité de votre boutique",
     adminStatTotalOrders: 'Commandes',
@@ -694,6 +695,48 @@ const translations = {
     adminSettingsField_homeDeliveryCost: 'Frais de livraison à domicile',
     adminSettingsField_pickupDeliveryCost: 'Frais de retrait en point relais',
     adminSettingsField_defaultTaxRate: 'Taux de taxe par défaut',
+
+    // Admin Suppliers
+    adminSuppliersTitle: 'Gestion des fournisseurs',
+    adminSuppliersSubtitle: "Suivre les fournisseurs et l'origine des produits",
+    adminSuppliersEmpty: 'Aucun fournisseur pour ce filtre.',
+    adminSupplierSearchPh: 'Rechercher par nom, contact ou email…',
+    adminSupplierCreate: 'Nouveau fournisseur',
+    adminSupplierCreateTitle: 'Créer un fournisseur',
+    adminSupplierEditTitle: 'Modifier le fournisseur',
+    adminSupplierDelete: 'Supprimer',
+    adminSupplierDeleteConfirmTitle: 'Supprimer ce fournisseur ?',
+    adminSupplierDeleteConfirmMessage:
+      "Cette action est définitive. Les produits rattachés seront réaffectés au fournisseur \"{casual}\".",
+    adminSupplierReassignWarning:
+      '{count} produit(s) seront réaffectés au fournisseur "{casual}".',
+    adminSupplierNotFound: 'Fournisseur introuvable',
+    adminSupplierDefault: 'Par défaut',
+    adminSupplierCasualHint:
+      "Le fournisseur « Casual » est le fournisseur par défaut du système. Il ne peut être ni renommé ni supprimé, et les produits sans fournisseur explicite lui sont automatiquement rattachés.",
+    adminSupplierCasualNameLocked:
+      "Le nom du fournisseur par défaut ne peut pas être modifié.",
+    adminSupplierColContact: 'Contact',
+    adminSupplierColLocation: 'Localisation',
+    adminSupplierFieldContactPerson: 'Personne de contact',
+    adminSupplierFieldContactEmail: 'Email de contact',
+    adminSupplierFieldContactPhone: 'Téléphone de contact',
+    adminSupplierFieldCountry: 'Pays',
+    adminSupplierFieldNotes: 'Notes',
+    adminSupplierErrName: 'Le nom doit contenir au moins 2 caractères.',
+    adminSupplierProducts: 'Produits fournis',
+    adminSupplierNoProducts: 'Aucun produit rattaché à ce fournisseur.',
+    adminSupplierStatProducts: 'Produits fournis',
+
+    // Product ↔ Supplier / Buy price
+    adminProductFieldBuyPrice: "Prix d'achat",
+    adminProductFieldBuyPriceHint:
+      "Coût d'acquisition auprès du fournisseur. Utilisé pour calculer la marge.",
+    adminProductErrBuyPrice: "Le prix d'achat doit être un nombre positif ou zéro.",
+    adminProductMargin: 'Marge',
+    adminProductSupplierHint:
+      "Laissez vide pour rattacher au fournisseur par défaut (Casual).",
+    adminProductSupplierDefault: 'Fournisseur par défaut (Casual)',
   },
 
   en: {
@@ -1008,6 +1051,7 @@ const translations = {
     adminNavPickupPoints: 'Pickup points',
     adminNavBanners: 'Banners',
     adminNavDeals: 'Deals',
+    adminNavSuppliers: 'Suppliers',
     adminDashboardTitle: 'Dashboard',
     adminDashboardSubtitle: 'Overview of your store activity',
     adminStatTotalOrders: 'Orders',
@@ -1389,6 +1433,48 @@ const translations = {
     adminSettingsField_homeDeliveryCost: 'Home delivery cost',
     adminSettingsField_pickupDeliveryCost: 'Pickup point cost',
     adminSettingsField_defaultTaxRate: 'Default tax rate',
+
+    // Admin Suppliers
+    adminSuppliersTitle: 'Supplier management',
+    adminSuppliersSubtitle: 'Track suppliers and the origin of your products',
+    adminSuppliersEmpty: 'No supplier matches this filter.',
+    adminSupplierSearchPh: 'Search by name, contact or email…',
+    adminSupplierCreate: 'New supplier',
+    adminSupplierCreateTitle: 'Create supplier',
+    adminSupplierEditTitle: 'Edit supplier',
+    adminSupplierDelete: 'Delete',
+    adminSupplierDeleteConfirmTitle: 'Delete this supplier?',
+    adminSupplierDeleteConfirmMessage:
+      'This action is permanent. Products linked to this supplier will be reassigned to the "{casual}" supplier.',
+    adminSupplierReassignWarning:
+      '{count} product(s) will be reassigned to the "{casual}" supplier.',
+    adminSupplierNotFound: 'Supplier not found',
+    adminSupplierDefault: 'Default',
+    adminSupplierCasualHint:
+      'The "Casual" supplier is the system default. It cannot be renamed or deleted, and products without an explicit supplier are automatically attached to it.',
+    adminSupplierCasualNameLocked:
+      'The default supplier name cannot be changed.',
+    adminSupplierColContact: 'Contact',
+    adminSupplierColLocation: 'Location',
+    adminSupplierFieldContactPerson: 'Contact person',
+    adminSupplierFieldContactEmail: 'Contact email',
+    adminSupplierFieldContactPhone: 'Contact phone',
+    adminSupplierFieldCountry: 'Country',
+    adminSupplierFieldNotes: 'Notes',
+    adminSupplierErrName: 'Name must be at least 2 characters.',
+    adminSupplierProducts: 'Supplied products',
+    adminSupplierNoProducts: 'No product linked to this supplier yet.',
+    adminSupplierStatProducts: 'Supplied products',
+
+    // Product ↔ Supplier / Buy price
+    adminProductFieldBuyPrice: 'Buy price',
+    adminProductFieldBuyPriceHint:
+      'Acquisition cost from the supplier. Used to compute the margin.',
+    adminProductErrBuyPrice: 'Buy price must be zero or a positive number.',
+    adminProductMargin: 'Margin',
+    adminProductSupplierHint:
+      'Leave empty to attach to the default supplier (Casual).',
+    adminProductSupplierDefault: 'Default supplier (Casual)',
   },
 }
 

@@ -4,6 +4,7 @@ import { ArrowLeft, Save, AlertCircle } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { useLang } from '../../context/LanguageContext'
 import { adminProductService } from '../../services/admin/adminProductService'
+import { adminSupplierService } from '../../services/admin/adminSupplierService'
 import { categoryService } from '../../services/categoryService'
 import { brandService } from '../../services/brandService'
 
@@ -15,6 +16,7 @@ const EMPTY_FORM = {
   description: '',
   price: '',
   originalPrice: '',
+  buyPrice: '',
   sku: '',
   stock: 0,
   badge: '',
@@ -22,6 +24,7 @@ const EMPTY_FORM = {
   isFeatured: false,
   categoryId: '',
   brandId: '',
+  supplierId: '',
 }
 
 function slugify(s) {
@@ -43,20 +46,26 @@ export default function AdminProductFormPage() {
   const [slugTouched, setSlugTouched] = useState(isEdit)
   const [categories, setCategories] = useState([])
   const [brands, setBrands] = useState([])
+  const [suppliers, setSuppliers] = useState([])
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     let cancelled = false
-    const lookups = Promise.all([categoryService.getAll(), brandService.getAll()])
+    const lookups = Promise.all([
+      categoryService.getAll(),
+      brandService.getAll(),
+      adminSupplierService.list({ limit: 100, isActive: 'true', sortBy: 'name', sortOrder: 'asc' }),
+    ])
     const detail = isEdit ? adminProductService.getOne(id) : Promise.resolve(null)
 
     Promise.all([lookups, detail])
-      .then(([[cats, brs], product]) => {
+      .then(([[cats, brs, sups], product]) => {
         if (cancelled) return
         setCategories(cats)
         setBrands(brs)
+        setSuppliers(sups.suppliers || [])
         if (product) {
           setForm({
             name: product.name || '',
@@ -64,6 +73,7 @@ export default function AdminProductFormPage() {
             description: product.description || '',
             price: product.price ?? '',
             originalPrice: product.originalPrice ?? '',
+            buyPrice: product.buyPrice ?? '',
             sku: product.sku || '',
             stock: product.stock ?? 0,
             badge: product.badge || '',
@@ -71,6 +81,7 @@ export default function AdminProductFormPage() {
             isFeatured: product.isFeatured ?? false,
             categoryId: product.categoryId || '',
             brandId: product.brandId || '',
+            supplierId: product.supplierId || '',
           })
         }
         setLoading(false)
@@ -115,6 +126,13 @@ export default function AdminProductFormPage() {
       return
     }
 
+    const buyPriceNum =
+      form.buyPrice === '' || form.buyPrice == null ? 0 : Number(form.buyPrice)
+    if (!Number.isFinite(buyPriceNum) || buyPriceNum < 0) {
+      setError(t('adminProductErrBuyPrice'))
+      return
+    }
+
     const payload = {
       name: form.name.trim(),
       slug: form.slug.trim(),
@@ -124,6 +142,7 @@ export default function AdminProductFormPage() {
         form.originalPrice === '' || form.originalPrice == null
           ? null
           : Number(form.originalPrice),
+      buyPrice: buyPriceNum,
       sku: form.sku.trim() || null,
       stock: Number(form.stock) || 0,
       badge: form.badge || null,
@@ -131,6 +150,7 @@ export default function AdminProductFormPage() {
       isFeatured: !!form.isFeatured,
       categoryId: form.categoryId,
       brandId: form.brandId || null,
+      supplierId: form.supplierId || null,
     }
 
     setSaving(true)
@@ -236,6 +256,22 @@ export default function AdminProductFormPage() {
                 className={inputCls}
               />
             </Field>
+            <Field
+              label={t('adminProductFieldBuyPrice')}
+              hint={t('adminProductFieldBuyPriceHint')}
+            >
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={form.buyPrice}
+                onChange={(e) => handleChange('buyPrice', e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+          </div>
+          <MarginPreview price={form.price} buyPrice={form.buyPrice} t={t} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label={t('adminProductFieldStock')}>
               <input
                 type="number"
@@ -246,15 +282,15 @@ export default function AdminProductFormPage() {
                 className={inputCls}
               />
             </Field>
+            <Field label={t('adminProductFieldSku')}>
+              <input
+                type="text"
+                value={form.sku}
+                onChange={(e) => handleChange('sku', e.target.value)}
+                className={inputCls}
+              />
+            </Field>
           </div>
-          <Field label={t('adminProductFieldSku')}>
-            <input
-              type="text"
-              value={form.sku}
-              onChange={(e) => handleChange('sku', e.target.value)}
-              className={inputCls}
-            />
-          </Field>
         </Card>
 
         <Card title={t('adminProductSectionClassification')}>
@@ -289,6 +325,20 @@ export default function AdminProductFormPage() {
               </select>
             </Field>
           </div>
+          <Field label={t('adminNavSuppliers')} hint={t('adminProductSupplierHint')}>
+            <select
+              value={form.supplierId}
+              onChange={(e) => handleChange('supplierId', e.target.value)}
+              className={inputCls}
+            >
+              <option value="">{t('adminProductSupplierDefault')}</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label={t('adminProductFieldBadge')}>
             <div className="flex flex-wrap gap-2">
               {BADGES.map((b) => {
@@ -367,6 +417,29 @@ function Field({ label, hint, required, children }) {
       {children}
       {hint && <span className="block text-xs text-gray-500 mt-1">{hint}</span>}
     </label>
+  )
+}
+
+function MarginPreview({ price, buyPrice, t }) {
+  const sell = Number(price)
+  const buy = Number(buyPrice)
+  if (!Number.isFinite(sell) || sell <= 0 || !Number.isFinite(buy) || buy <= 0) return null
+  const profit = sell - buy
+  const marginPct = (profit / sell) * 100
+  const positive = profit >= 0
+  return (
+    <div
+      className={`rounded-lg px-3 py-2 text-xs flex items-center gap-3 ${
+        positive
+          ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300'
+          : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300'
+      }`}
+    >
+      <span className="font-semibold">{t('adminProductMargin')}</span>
+      <span>
+        {profit.toLocaleString()} FCFA ({marginPct.toFixed(1)}%)
+      </span>
+    </div>
   )
 }
 

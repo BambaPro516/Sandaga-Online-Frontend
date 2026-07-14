@@ -17,6 +17,7 @@ import {
 import Button from '../../components/ui/Button'
 import { useLang } from '../../context/LanguageContext'
 import { adminProductService } from '../../services/admin/adminProductService'
+import { adminSupplierService } from '../../services/admin/adminSupplierService'
 import { categoryService } from '../../services/categoryService'
 import { brandService } from '../../services/brandService'
 
@@ -39,6 +40,7 @@ export default function AdminProductsPage() {
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 1 })
   const [categories, setCategories] = useState([])
   const [brands, setBrands] = useState([])
+  const [suppliers, setSuppliers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -46,6 +48,7 @@ export default function AdminProductsPage() {
   const [searchInput, setSearchInput] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [brandId, setBrandId] = useState('')
+  const [supplierId, setSupplierId] = useState('')
   const [isActive, setIsActive] = useState('')
   const [inStock, setInStock] = useState('')
   const [sort, setSort] = useState('createdAt-desc')
@@ -57,11 +60,16 @@ export default function AdminProductsPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([categoryService.getAll(), brandService.getAll()])
-      .then(([cats, brs]) => {
+    Promise.all([
+      categoryService.getAll(),
+      brandService.getAll(),
+      adminSupplierService.list({ limit: 100, sortBy: 'name', sortOrder: 'asc' }),
+    ])
+      .then(([cats, brs, sups]) => {
         if (cancelled) return
         setCategories(cats)
         setBrands(brs)
+        setSuppliers(sups.suppliers || [])
       })
       .catch(() => {})
     return () => {
@@ -80,6 +88,7 @@ export default function AdminProductsPage() {
         search,
         categoryId,
         brandId,
+        supplierId,
         isActive,
         inStock,
         sortBy: sortOpt.sortBy,
@@ -97,7 +106,7 @@ export default function AdminProductsPage() {
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load() }, [page, search, categoryId, brandId, isActive, inStock, sort])
+  useEffect(() => { load() }, [page, search, categoryId, brandId, supplierId, isActive, inStock, sort])
 
   const submitSearch = (e) => {
     e.preventDefault()
@@ -110,6 +119,7 @@ export default function AdminProductsPage() {
     setSearch('')
     setCategoryId('')
     setBrandId('')
+    setSupplierId('')
     setIsActive('')
     setInStock('')
     setSort('createdAt-desc')
@@ -199,7 +209,7 @@ export default function AdminProductsPage() {
           </Button>
         </form>
 
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
           <Select
             label={t('adminFilterCategory')}
             value={categoryId}
@@ -222,6 +232,18 @@ export default function AdminProductsPage() {
             options={[
               { value: '', label: t('adminFilterAllBrands') },
               ...brands.map((b) => ({ value: b.id, label: b.name })),
+            ]}
+          />
+          <Select
+            label={t('adminNavSuppliers')}
+            value={supplierId}
+            onChange={(v) => {
+              setSupplierId(v)
+              setPage(1)
+            }}
+            options={[
+              { value: '', label: t('all') },
+              ...suppliers.map((s) => ({ value: s.id, label: s.name })),
             ]}
           />
           <Select
