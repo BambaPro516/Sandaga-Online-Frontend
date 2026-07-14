@@ -163,6 +163,7 @@ export default function DashboardPage() {
           <ul className="space-y-2">
             <ModuleLink to="/admin/orders" icon={ShoppingBag} label={t('adminNavOrders')} />
             <ModuleLink to="/admin/products" icon={Package} label={t('adminNavProducts')} />
+            <ModuleLink to="/admin/suppliers" icon={Truck} label={t('adminNavSuppliers')} />
             <ModuleLink to="/admin/users" icon={Users} label={t('adminNavUsers')} />
             <ModuleLink to="/admin/brands" icon={Tag} label={t('adminNavBrands')} />
             <ModuleLink to="/admin/categories" icon={FolderTree} label={t('adminNavCategories')} />

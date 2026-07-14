@@ -13,6 +13,9 @@ import {
   AlertCircle,
   CheckCircle2,
   RotateCcw,
+  Truck,
+  TrendingUp,
+  TrendingDown,
 } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import { useLang } from '../../context/LanguageContext'
@@ -142,12 +145,33 @@ export default function AdminProductDetailPage() {
                 </span>
               )}
             </div>
-            <div className="text-sm text-gray-500 mt-1">
-              {product.category?.name}
-              {product.brand?.name ? ` • ${product.brand.name}` : ''}
-              {product.sku ? ` • SKU: ${product.sku}` : ''}
+            <div className="text-sm text-gray-500 mt-1 flex flex-wrap items-center gap-x-2">
+              <span>{product.category?.name}</span>
+              {product.brand?.name && (
+                <>
+                  <span>•</span>
+                  <span>{product.brand.name}</span>
+                </>
+              )}
+              {product.sku && (
+                <>
+                  <span>•</span>
+                  <span>SKU: {product.sku}</span>
+                </>
+              )}
+              {product.supplier && (
+                <>
+                  <span>•</span>
+                  <Link
+                    to={`/admin/suppliers/${product.supplier.id}`}
+                    className="inline-flex items-center gap-1 hover:text-primary"
+                  >
+                    <Truck size={12} /> {product.supplier.name}
+                  </Link>
+                </>
+              )}
             </div>
-            <div className="mt-3 flex items-end gap-3">
+            <div className="mt-3 flex items-end gap-3 flex-wrap">
               <span className="text-2xl font-bold text-primary">
                 {Number(product.price).toLocaleString()} FCFA
               </span>
@@ -165,6 +189,7 @@ export default function AdminProductDetailPage() {
                 · {t('adminColStock')}: {product.stock}
               </span>
             </div>
+            <ProfitLine product={product} t={t} />
             {product.description && (
               <p className="mt-3 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
                 {product.description}
@@ -582,6 +607,42 @@ function primaryImage(p) {
   if (!Array.isArray(p.images) || p.images.length === 0) return ''
   const primary = p.images.find((img) => img.isPrimary) || p.images[0]
   return primary?.url || ''
+}
+
+function ProfitLine({ product, t }) {
+  const sell = Number(product.price)
+  const buy = Number(product.buyPrice)
+  if (!Number.isFinite(sell) || sell <= 0) return null
+  if (!Number.isFinite(buy) || buy <= 0) {
+    return (
+      <div className="mt-2 flex items-center gap-2 text-xs text-gray-500">
+        <span className="font-semibold">{t('adminProductFieldBuyPrice')}:</span>
+        <span className="italic">{t('notDefined')}</span>
+      </div>
+    )
+  }
+  const profit = sell - buy
+  const marginPct = (profit / sell) * 100
+  const positive = profit >= 0
+  const TrendIcon = positive ? TrendingUp : TrendingDown
+  return (
+    <div className="mt-2 flex items-center gap-3 text-xs flex-wrap">
+      <span className="text-gray-500">
+        <span className="font-semibold">{t('adminProductFieldBuyPrice')}:</span>{' '}
+        {buy.toLocaleString()} FCFA
+      </span>
+      <span
+        className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-full ${
+          positive
+            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
+            : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+        }`}
+      >
+        <TrendIcon size={12} />
+        {t('adminProductMargin')}: {profit.toLocaleString()} FCFA ({marginPct.toFixed(1)}%)
+      </span>
+    </div>
+  )
 }
 
 const smallInputCls =
