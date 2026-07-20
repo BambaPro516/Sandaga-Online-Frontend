@@ -13,6 +13,9 @@ import {
   Mail,
   User,
   Phone,
+  MapPin,
+  Navigation,
+  X,
 } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
@@ -80,6 +83,14 @@ export default function CheckoutPage() {
   const [paymentTiming, setPaymentTiming] = useState('PREPAID')
   const [deliveryDate, setDeliveryDate] = useState(todayISO())
   const [notes, setNotes] = useState('')
+
+  // Current-location delivery (shared between guest & auth). When active, the
+  // order ships to these GPS coordinates instead of a saved/typed address.
+  const [useCurrentLocation, setUseCurrentLocation] = useState(false)
+  const [coordinates, setCoordinates] = useState(null)
+  const [resolvedAddress, setResolvedAddress] = useState(null)
+  const [geoLoading, setGeoLoading] = useState(false)
+  const [geoError, setGeoError] = useState(null)
 
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState(null)
@@ -187,7 +198,9 @@ export default function CheckoutPage() {
       }
     }
     if (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY) {
-      if (isGuest) {
+      if (useCurrentLocation) {
+        if (!coordinates) return t('geoNeeded')
+      } else if (isGuest) {
         const a = guestAddress
         if (!a.street.trim() || !a.city.trim() || !a.zipCode.trim() || !a.country.trim()) {
           return t('fillAddressFields')
@@ -200,6 +213,57 @@ export default function CheckoutPage() {
     }
     if (!deliveryDate) return t('chooseDeliveryDate')
     return null
+  }
+
+  // Ask the browser for the user's GPS position; on success switch to
+  // location-based delivery and preview the resolved address (same reverse
+  // geocoding the backend applies at checkout).
+  const requestCurrentLocation = () => {
+    setGeoError(null)
+    if (!('geolocation' in navigator)) {
+      setGeoError(t('geoUnsupported'))
+      return
+    }
+    setGeoLoading(true)
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const coords = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+        }
+        setCoordinates(coords)
+        setUseCurrentLocation(true)
+        try {
+          const address = await orderService.reverseGeocode(coords)
+          setResolvedAddress(address)
+        } catch {
+          // Coordinates are still valid for checkout; just skip the preview.
+          setResolvedAddress(null)
+        } finally {
+          setGeoLoading(false)
+        }
+      },
+      (err) => {
+        setGeoLoading(false)
+        setUseCurrentLocation(false)
+        setCoordinates(null)
+        setResolvedAddress(null)
+        setGeoError(
+          err.code === err.PERMISSION_DENIED
+            ? t('geoDenied')
+            : t('geoUnavailable'),
+        )
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    )
+  }
+
+  // Go back to picking/typing an address.
+  const clearCurrentLocation = () => {
+    setUseCurrentLocation(false)
+    setCoordinates(null)
+    setResolvedAddress(null)
+    setGeoError(null)
   }
 
   const handleSubmit = async (e) => {
@@ -228,15 +292,19 @@ export default function CheckoutPage() {
           deliveryDate: new Date(deliveryDate).toISOString(),
         }
         if (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY) {
-          const addr = {
-            street: guestAddress.street.trim(),
-            city: guestAddress.city.trim(),
-            zipCode: guestAddress.zipCode.trim(),
-            country: guestAddress.country.trim(),
+          if (useCurrentLocation) {
+            payload.coordinates = coordinates
+          } else {
+            const addr = {
+              street: guestAddress.street.trim(),
+              city: guestAddress.city.trim(),
+              zipCode: guestAddress.zipCode.trim(),
+              country: guestAddress.country.trim(),
+            }
+            const state = guestAddress.state.trim()
+            if (state) addr.state = state
+            payload.address = addr
           }
-          const state = guestAddress.state.trim()
-          if (state) addr.state = state
-          payload.address = addr
         } else {
           payload.pickupPointId = pickupPointId
         }
@@ -253,7 +321,11 @@ export default function CheckoutPage() {
           deliveryDate: new Date(deliveryDate).toISOString(),
         }
         if (deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY) {
-          payload.shippingAddressId = shippingAddressId
+          if (useCurrentLocation) {
+            payload.coordinates = coordinates
+          } else {
+            payload.shippingAddressId = shippingAddressId
+          }
         } else {
           payload.pickupPointId = pickupPointId
         }
@@ -397,49 +469,61 @@ export default function CheckoutPage() {
           {deliveryMethod === DELIVERY_METHODS.HOME_DELIVERY ? (
             isGuest ? (
               <Section title={t('shippingAddress')}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Input
-                    name="street"
-                    placeholder={t('streetPh')}
-                    value={guestAddress.street}
-                    onChange={handleGuestAddressChange}
-                    required
-                    className="sm:col-span-2"
-                  />
-                  <Input
-                    name="city"
-                    placeholder={t('cityPh')}
-                    value={guestAddress.city}
-                    onChange={handleGuestAddressChange}
-                    required
-                  />
-                  <Input
-                    name="state"
-                    placeholder={t('statePh')}
-                    value={guestAddress.state}
-                    onChange={handleGuestAddressChange}
-                  />
-                  <Input
-                    name="zipCode"
-                    placeholder={t('zipCodePh')}
-                    value={guestAddress.zipCode}
-                    onChange={handleGuestAddressChange}
-                    required
-                  />
-                  <Input
-                    name="country"
-                    placeholder={t('countryPh')}
-                    value={guestAddress.country}
-                    onChange={handleGuestAddressChange}
-                    required
-                  />
-                </div>
+                <CurrentLocationCard
+                  active={useCurrentLocation}
+                  loading={geoLoading}
+                  error={geoError}
+                  coordinates={coordinates}
+                  address={resolvedAddress}
+                  onUse={requestCurrentLocation}
+                  onClear={clearCurrentLocation}
+                  t={t}
+                />
+                {!useCurrentLocation && (
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Input
+                      name="street"
+                      placeholder={t('streetPh')}
+                      value={guestAddress.street}
+                      onChange={handleGuestAddressChange}
+                      required
+                      className="sm:col-span-2"
+                    />
+                    <Input
+                      name="city"
+                      placeholder={t('cityPh')}
+                      value={guestAddress.city}
+                      onChange={handleGuestAddressChange}
+                      required
+                    />
+                    <Input
+                      name="state"
+                      placeholder={t('statePh')}
+                      value={guestAddress.state}
+                      onChange={handleGuestAddressChange}
+                    />
+                    <Input
+                      name="zipCode"
+                      placeholder={t('zipCodePh')}
+                      value={guestAddress.zipCode}
+                      onChange={handleGuestAddressChange}
+                      required
+                    />
+                    <Input
+                      name="country"
+                      placeholder={t('countryPh')}
+                      value={guestAddress.country}
+                      onChange={handleGuestAddressChange}
+                      required
+                    />
+                  </div>
+                )}
               </Section>
             ) : (
               <Section
                 title={t('shippingAddress')}
                 action={
-                  !showAddressForm && (
+                  !showAddressForm && !useCurrentLocation && (
                     <button
                       type="button"
                       onClick={() => setShowAddressForm(true)}
@@ -450,44 +534,59 @@ export default function CheckoutPage() {
                   )
                 }
               >
-                {addresses.length === 0 && !showAddressForm && (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {t('noAddressesYet')}{' '}
-                    <button
-                      type="button"
-                      onClick={() => setShowAddressForm(true)}
-                      className="font-semibold text-primary hover:text-primary-dark"
-                    >
-                      {t('addOneNow')}
-                    </button>
-                  </p>
-                )}
+                <CurrentLocationCard
+                  active={useCurrentLocation}
+                  loading={geoLoading}
+                  error={geoError}
+                  coordinates={coordinates}
+                  address={resolvedAddress}
+                  onUse={requestCurrentLocation}
+                  onClear={clearCurrentLocation}
+                  t={t}
+                />
 
-                {addresses.length > 0 && (
-                  <div className="space-y-2">
-                    {addresses.map((a) => (
-                      <AddressCard
-                        key={a.id}
-                        address={a}
-                        selected={shippingAddressId === a.id}
-                        onSelect={() => setShippingAddressId(a.id)}
-                      />
-                    ))}
-                  </div>
-                )}
+                {!useCurrentLocation && (
+                  <div className="mt-3 space-y-2">
+                    {addresses.length === 0 && !showAddressForm && (
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        {t('noAddressesYet')}{' '}
+                        <button
+                          type="button"
+                          onClick={() => setShowAddressForm(true)}
+                          className="font-semibold text-primary hover:text-primary-dark"
+                        >
+                          {t('addOneNow')}
+                        </button>
+                      </p>
+                    )}
 
-                {showAddressForm && (
-                  <div className="mt-4 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
-                    <AddressForm
-                      initial={{
-                        firstName: user?.firstName || '',
-                        lastName: user?.lastName || '',
-                        phone: user?.phone || '',
-                      }}
-                      onCancel={() => setShowAddressForm(false)}
-                      onSave={handleCreateAddress}
-                      saving={savingAddress}
-                    />
+                    {addresses.length > 0 && (
+                      <div className="space-y-2">
+                        {addresses.map((a) => (
+                          <AddressCard
+                            key={a.id}
+                            address={a}
+                            selected={shippingAddressId === a.id}
+                            onSelect={() => setShippingAddressId(a.id)}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {showAddressForm && (
+                      <div className="mt-4 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+                        <AddressForm
+                          initial={{
+                            firstName: user?.firstName || '',
+                            lastName: user?.lastName || '',
+                            phone: user?.phone || '',
+                          }}
+                          onCancel={() => setShowAddressForm(false)}
+                          onSave={handleCreateAddress}
+                          saving={savingAddress}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </Section>
@@ -842,6 +941,101 @@ function PickupCard({ pickup, selected, onSelect }) {
         {selected && <Check size={18} className="text-primary shrink-0" />}
       </div>
     </button>
+  )
+}
+
+function CurrentLocationCard({ active, loading, error, coordinates, address, onUse, onClear, t }) {
+  // Selected state: confirm the detected position with an option to switch back.
+  if (active && coordinates) {
+    // Human-readable address (reverse-geocoded), mirroring the confirmation
+    // email: "street, city (zipCode)". Falls back to coordinates if unresolved.
+    let addressLine = null
+    if (address) {
+      addressLine = [address.street, address.city].filter(Boolean).join(', ')
+      if (address.zipCode) addressLine += ` (${address.zipCode})`
+    }
+
+    return (
+      <div className="rounded-lg border-2 border-primary bg-primary/5 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="shrink-0 text-primary mt-0.5">
+              <MapPin size={20} />
+            </span>
+            <div className="min-w-0">
+              <div className="font-medium text-sm text-gray-900 dark:text-white">
+                {t('locationDetected')}
+              </div>
+              <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                {t('locationDetectedHint')}
+              </div>
+              {loading ? (
+                <div className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  <Loader2 size={12} className="animate-spin" />
+                  {t('resolvingAddress')}
+                </div>
+              ) : addressLine ? (
+                <div className="mt-1.5 text-sm text-gray-700 dark:text-gray-200">
+                  {addressLine}
+                  {address.country && (
+                    <span className="text-gray-500 dark:text-gray-400">
+                      , {address.country}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-1 text-xs text-gray-400 font-mono">
+                  {coordinates.latitude.toFixed(5)}, {coordinates.longitude.toFixed(5)}
+                </div>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClear}
+            className="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-primary"
+          >
+            <X size={14} /> {t('changeLocation')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // Default state: button to request the browser geolocation.
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onUse}
+        disabled={loading}
+        className={`w-full text-left rounded-lg border-2 p-4 transition-all ${
+          loading
+            ? 'border-gray-200 dark:border-gray-700 opacity-70 cursor-wait'
+            : 'border-gray-200 dark:border-gray-700 hover:border-primary/50 cursor-pointer'
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <span className="shrink-0 text-primary">
+            {loading ? <Loader2 size={20} className="animate-spin" /> : <Navigation size={20} />}
+          </span>
+          <div className="min-w-0">
+            <div className="font-medium text-sm text-gray-900 dark:text-white">
+              {loading ? t('locating') : t('useCurrentLocation')}
+            </div>
+            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              {t('useCurrentLocationHint')}
+            </div>
+          </div>
+        </div>
+      </button>
+      {error && (
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-red-600 dark:text-red-400">
+          <AlertCircle size={14} className="mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
   )
 }
 

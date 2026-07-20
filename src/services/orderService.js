@@ -28,4 +28,11 @@ export const orderService = {
       body: JSON.stringify(payload),
     })
   },
+
+  reverseGeocode(coordinates) {
+    return apiFetch('/geocode/reverse', {
+      method: 'POST',
+      body: JSON.stringify(coordinates),
+    })
+  },
 }
