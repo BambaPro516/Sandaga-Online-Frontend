@@ -125,7 +125,7 @@ const translations = {
     outOfStock: 'Rupture de stock',
     relatedProducts: 'Produits similaires',
     freeShipping: 'Livraison gratuite',
-    freeShippingDesc: 'Pour les commandes de plus de 50$',
+    freeShippingDesc: 'Pour les commandes de plus de 2000 FCFA',
     easyReturns: 'Retours faciles',
     easyReturnsDesc: 'Politique de retour de 30 jours',
     warranty: 'Garantie',
@@ -250,6 +250,19 @@ const translations = {
     chooseAddressFirst: "Veuillez sélectionner une adresse de livraison.",
     choosePickupFirst: 'Veuillez sélectionner un point relais.',
     chooseDeliveryDate: 'Veuillez choisir une date de livraison.',
+
+    // Current location (geolocation)
+    useCurrentLocation: 'Utiliser ma position actuelle',
+    useCurrentLocationHint: 'Nous livrerons à votre position GPS actuelle.',
+    locating: 'Localisation en cours…',
+    locationDetected: 'Position actuelle détectée',
+    locationDetectedHint: 'Votre commande sera livrée à cette position.',
+    resolvingAddress: "Récupération de l'adresse…",
+    changeLocation: "Utiliser une adresse à la place",
+    geoUnsupported: "La géolocalisation n'est pas prise en charge par votre navigateur.",
+    geoDenied: "Accès à la position refusé. Autorisez la localisation ou saisissez votre adresse.",
+    geoUnavailable: "Impossible de récupérer votre position. Veuillez réessayer ou saisir votre adresse.",
+    geoNeeded: 'Veuillez partager votre position ou choisir une adresse.',
     loginRequiredCheckout: 'Connectez-vous pour finaliser votre commande.',
     orderPlacedTitle: 'Commande confirmée !',
     orderPlacedMessage:
@@ -990,6 +1003,19 @@ const translations = {
     chooseAddressFirst: 'Please select a shipping address.',
     choosePickupFirst: 'Please select a pickup point.',
     chooseDeliveryDate: 'Please choose a delivery date.',
+
+    // Current location (geolocation)
+    useCurrentLocation: 'Use my current location',
+    useCurrentLocationHint: "We'll deliver to your current GPS position.",
+    locating: 'Locating…',
+    locationDetected: 'Current location detected',
+    locationDetectedHint: 'Your order will be delivered to this position.',
+    resolvingAddress: 'Retrieving address…',
+    changeLocation: 'Use an address instead',
+    geoUnsupported: 'Geolocation is not supported by your browser.',
+    geoDenied: 'Location access denied. Allow location or enter your address.',
+    geoUnavailable: 'Could not retrieve your location. Please retry or enter your address.',
+    geoNeeded: 'Please share your location or choose an address.',
     loginRequiredCheckout: 'Sign in to complete your order.',
     orderPlacedTitle: 'Order confirmed!',
     orderPlacedMessage:
